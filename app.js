@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.0.1';
+const APP_VERSION = '3.1.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -1065,36 +1065,103 @@ const WidgetsManager = {
             text: task.t
         });
         text.addEventListener('click', () => this.toggleTask(task));
-        main.appendChild(text);
+        const head = DomUtils.createEl('div', { class: 'todo-head' });
+        head.appendChild(text);
+        if (task.n) head.appendChild(this.buildNoteButton(main, task));
+        main.appendChild(head);
         const chips = TodoUtil.chips(task, !!task.d, true);
         if (chips.length) {
             const meta = DomUtils.createEl('div', { class: 'todo-meta' });
             chips.forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));
             main.appendChild(meta);
         }
+        if (task.n && this.openNotes.has(task)) main.appendChild(this.buildNoteBlock(main, task));
 
-        const btnEditTask = DomUtils.createEl('span', {
-            class: 'todo-act',
-            text: '✎',
-            attrs: { title: 'Editar tarea', role: 'button', tabindex: '0' }
-        });
-        btnEditTask.addEventListener('click', () => this.startEditTask(item, main, task));
-        btnEditTask.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') this.startEditTask(item, main, task);
-        });
+        const menu = [
+            { icon: 'pencil', label: 'Editar tarea', run: () => this.startEditTask(item, main, task) },
+            { icon: 'note', label: task.n ? 'Editar nota…' : 'Añadir nota…', run: () => this.startEditNote(main, task) }
+        ];
+        if (task.n) menu.push({ icon: 'x', label: 'Quitar nota', run: () => this.removeNote(widget, task) });
+        menu.push({ icon: 'trash', label: 'Eliminar', danger: true, run: () => this.deleteTask(widget, ti) });
+        const actions = DomUtils.createEl('div', { class: 'todo-actions' });
+        actions.appendChild(ActionMenu.button(menu, 'Acciones de la tarea'));
 
-        const btnDel = DomUtils.createEl('span', {
-            class: 'todo-act todo-del',
-            text: '✕',
-            attrs: { title: 'Borrar tarea', role: 'button', tabindex: '0' }
-        });
-        btnDel.addEventListener('click', () => this.deleteTask(widget, ti));
-        btnDel.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') this.deleteTask(widget, ti);
-        });
-
-        item.append(grip, checkbox, main, btnEditTask, btnDel);
+        item.append(grip, checkbox, main, actions);
         return item;
+    },
+
+    // --- Notas de tarea ---
+    openNotes: new WeakSet(),
+
+    // Icono de bloc de notas junto al título: abre y cierra la nota
+    buildNoteButton(main, task) {
+        const open = this.openNotes.has(task);
+        const preview = task.n.length > 90 ? task.n.slice(0, 89) + '…' : task.n;
+        const btn = DomUtils.createEl('button', {
+            class: 'todo-note-btn' + (open ? ' on' : ''),
+            html: Icons.svg('note'),
+            attrs: { type: 'button', title: preview, 'aria-label': 'Ver u ocultar la nota', 'aria-expanded': String(open) }
+        });
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const show = !this.openNotes.has(task);
+            if (show) this.openNotes.add(task);
+            else this.openNotes.delete(task);
+            btn.classList.toggle('on', show);
+            btn.setAttribute('aria-expanded', String(show));
+            const existing = main.querySelector('.todo-note');
+            if (existing) existing.remove();
+            if (show) main.appendChild(this.buildNoteBlock(main, task));
+        });
+        return btn;
+    },
+
+    buildNoteBlock(main, task) {
+        const block = DomUtils.createEl('div', { class: 'todo-note', text: task.n, attrs: { title: 'Clic para editar la nota' } });
+        block.addEventListener('click', () => this.startEditNote(main, task));
+        return block;
+    },
+
+    // Edita la nota en el sitio: Ctrl+Enter o salir del campo guarda, Esc cancela
+    startEditNote(main, task) {
+        const existing = main.querySelector('.todo-note, .todo-note-edit');
+        if (existing) existing.remove();
+        const area = DomUtils.createEl('textarea', {
+            class: 'todo-note-edit',
+            attrs: { rows: '3', placeholder: 'Escribe la nota… (Ctrl+Enter para guardar)', 'aria-label': 'Nota de la tarea' }
+        });
+        area.value = task.n || '';
+        const fit = () => { area.style.height = 'auto'; area.style.height = Math.min(area.scrollHeight + 2, 220) + 'px'; };
+        area.addEventListener('input', fit);
+        main.appendChild(area);
+        area.focus();
+        area.setSelectionRange(area.value.length, area.value.length);
+        fit();
+
+        let finished = false;
+        const finish = (save) => {
+            if (finished) return;
+            finished = true;
+            if (save) {
+                const value = area.value.trim();
+                if (value) { task.n = value; this.openNotes.add(task); }
+                else { delete task.n; this.openNotes.delete(task); }
+            }
+            this.render();
+        };
+        area.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') finish(false);
+            else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) finish(true);
+        });
+        area.addEventListener('blur', () => finish(true));
+    },
+
+    removeNote(widget, task) {
+        const undo = TodoUtil.snapshot(widget);
+        delete task.n;
+        this.openNotes.delete(task);
+        this.render();
+        Toast.show('Nota quitada', () => { undo(); this.render(); });
     },
 
     // Archivo de tareas hechas: plegable, con restaurar y vaciar
@@ -1125,27 +1192,29 @@ const WidgetsManager = {
             widget.archive.forEach((task, ai) => {
                 const li = DomUtils.createEl('li', { class: 'todo-item' });
                 li.appendChild(DomUtils.createEl('span', { class: 'todo-text done', text: task.t }));
-                const restore = DomUtils.createEl('span', {
-                    class: 'todo-act', text: '↩',
-                    attrs: { title: 'Restaurar a la lista', role: 'button', tabindex: '0' }
-                });
-                restore.addEventListener('click', () => {
-                    const [t] = widget.archive.splice(ai, 1);
-                    t.d = false;
-                    widget.tasks.push(t);
-                    this.render();
-                });
-                const del = DomUtils.createEl('span', {
-                    class: 'todo-act todo-del', text: '✕',
-                    attrs: { title: 'Borrar definitivamente', role: 'button', tabindex: '0' }
-                });
-                del.addEventListener('click', () => {
-                    const undo = TodoUtil.snapshot(widget);
-                    widget.archive.splice(ai, 1);
-                    this.render();
-                    Toast.show('Tarea borrada del archivo', () => { undo(); this.render(); });
-                });
-                li.append(restore, del);
+                const menu = [
+                    {
+                        icon: 'refresh', label: 'Restaurar a la lista',
+                        run: () => {
+                            const [t] = widget.archive.splice(ai, 1);
+                            t.d = false;
+                            widget.tasks.push(t);
+                            this.render();
+                        }
+                    },
+                    {
+                        icon: 'trash', label: 'Borrar definitivamente', danger: true,
+                        run: () => {
+                            const undo = TodoUtil.snapshot(widget);
+                            widget.archive.splice(ai, 1);
+                            this.render();
+                            Toast.show('Tarea borrada del archivo', () => { undo(); this.render(); });
+                        }
+                    }
+                ];
+                const actions = DomUtils.createEl('div', { class: 'todo-actions' });
+                actions.appendChild(ActionMenu.button(menu, 'Acciones de la tarea archivada'));
+                li.appendChild(actions);
                 list.appendChild(li);
             });
             wrap.appendChild(list);
@@ -1362,7 +1431,10 @@ const WidgetsManager = {
 
     // Copia la lista como checklist de texto
     copyList(widget) {
-        const text = widget.title + '\n' + widget.tasks.map(task => `- [${task.d ? 'x' : ' '}] ${TodoUtil.serialize(task)}`).join('\n');
+        const text = widget.title + '\n' + widget.tasks.map(task => {
+            const note = task.n ? '\n' + task.n.split(/\r?\n/).map(line => '    > ' + line).join('\n') : '';
+            return `- [${task.d ? 'x' : ' '}] ${TodoUtil.serialize(task)}${note}`;
+        }).join('\n');
         const done = () => Toast.show('Lista copiada al portapapeles');
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('Copia la lista:', text));
         else prompt('Copia la lista:', text);
@@ -2894,8 +2966,13 @@ const Palette = {
             // Tareas
             const tasks = [];
             lists.forEach(widget => widget.tasks.forEach(task => {
-                if (!match(task.t + ' ' + (task.g || ''))) return;
-                const hint = TodoUtil.chips(task, !!task.d).map(c => c.text).join(' · ') || widget.title;
+                const inTitle = match(task.t + ' ' + (task.g || ''));
+                if (!inTitle && !(task.n && match(task.n))) return;
+                let hint = TodoUtil.chips(task, !!task.d).map(c => c.text).join(' · ') || widget.title;
+                if (!inTitle) {
+                    const line = task.n.split(/\r?\n/).find(l => match(l)) || '';
+                    hint = '📝 ' + (line.length > 60 ? line.slice(0, 59) + '…' : line);
+                }
                 tasks.push({ icon: 'listcheck', title: task.t, hint, done: !!task.d, run: () => this.goTask(widget, task) });
             }));
             tasks.sort((a, b) => a.done - b.done);

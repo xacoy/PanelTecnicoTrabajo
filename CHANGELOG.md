@@ -6,6 +6,11 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.1.0
+- Notas en las tareas: desde el menú ⋯ de cada tarea se añade, edita o quita una nota (Ctrl+Enter o salir del campo guarda, Esc cancela). Las tareas con nota muestran un icono de bloc de notas junto al título; un clic lo abre y lo cierra, y al pasar el ratón se ve un adelanto.
+- El lápiz y la X de cada tarea se sustituyen por el menú de tres puntos (editar, nota, eliminar), como en el resto del panel; lo mismo en el archivo de hechas (restaurar, borrar).
+- El buscador (Ctrl+K) también busca dentro de las notas de las tareas, y "Copiar como texto" las incluye.
+
 ## 3.0.1
 - Interfaz: banner de resumen mucho más bajo (una sola fila); enlaces otra vez como filas con su color, sin iconos, con el estilo gráfico de la 3.0; el texto de botones y pestañas usa el color que define cada tema (se leía mal en Grafito y otros temas claros).
 - Corrección: las columnas se adaptan al ancho de la ventana (antes, un ancho guardado en píxeles podía dejar la columna de Notas cortada por la derecha) y el formulario del Gestor se reorganiza cuando su columna es estrecha.

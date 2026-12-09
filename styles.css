@@ -3814,3 +3814,58 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
 @container gestor (max-width: 420px) {
     table.records-table th { letter-spacing: 0.02em; font-size: 0.58rem; }
 }
+
+/* ============================================
+   3.1.0 · Notas en las tareas y menú de acciones
+============================================ */
+.todo-head { display: flex; align-items: flex-start; gap: 7px; min-width: 0; }
+.todo-head .todo-text { flex: 0 1 auto; min-width: 0; }
+.todo-note-btn {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    margin-top: -2px;
+    border-radius: 8px;
+    border: 1px solid rgba(var(--primary-rgb), 0.45);
+    background: rgba(var(--primary-rgb), 0.16);
+    color: var(--primary-light);
+    cursor: pointer;
+    padding: 0;
+}
+.todo-note-btn .ico-svg { width: 13px; height: 13px; }
+.todo-note-btn:hover, .todo-note-btn.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.todo-note {
+    margin-top: 2px;
+    padding: 7px 10px;
+    border-radius: var(--r-sm);
+    border-left: 3px solid var(--primary);
+    background: rgba(var(--s4-rgb), 0.45);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    cursor: text;
+}
+.todo-note:hover { background: rgba(var(--s4-rgb), 0.65); }
+.todo-note-edit {
+    width: 100%;
+    margin-top: 2px;
+    padding: 8px 10px;
+    border-radius: var(--r-sm);
+    border: 1px solid rgba(var(--primary-rgb), 0.7);
+    background: rgba(var(--s4-rgb), 0.6);
+    color: var(--text-main);
+    font: inherit;
+    font-size: 0.76rem;
+    line-height: 1.45;
+    resize: none;
+    outline: none;
+    min-height: 62px;
+}
+.todo-actions { flex: none; display: flex; align-items: flex-start; margin: -3px -4px 0 0; }
+.todo-actions .btn-action-icon { min-width: 26px; height: 26px; }
+.todo-item.is-done .todo-note-btn { opacity: 0.7; }

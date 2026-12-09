@@ -28,6 +28,7 @@ Menú **⋯** > Tema de color: 19 temas a elegir (Aurora por defecto). Los boton
 ## Listas de tareas
 
 - **Sintaxis rápida** al crear o editar una tarea: `!alta` / `!media` / `!baja`, `@hoy` / `@mañana` / `@viernes` / `@3d` / `@15/12` y `#etiqueta`. Ejemplo: `Entregar informe !alta @viernes #informe`.
+- Cada tarea tiene un menú `⋯` (editar, **añadir nota**, eliminar). Si tiene nota, aparece un icono de bloc de notas junto al título que la abre y la cierra.
 - Arrastra el asa `⋮⋮` para reordenar o mover una tarea a otra lista. Pegar varias líneas crea una tarea por línea.
 - Borrar, ordenar y archivar se pueden deshacer. En el menú ⋯ de cada lista: ordenar, limpiar hechas (van a un archivo plegable) y copiar como texto.
 - Sobre cada lista aparece una franja con las tareas **vencidas**, **para hoy**, **próximas** y **sin fecha**; un clic filtra la lista a ese grupo y otro clic quita el filtro.
