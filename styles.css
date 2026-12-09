@@ -3243,3 +3243,4 @@ table.records-table tr.record-row td:last-child {
 .quick-note-box .counter-badge { white-space: nowrap; flex-shrink: 0; line-height: 1.4; padding: 1px 7px; }
 
 .todo-chip.chip-nodate { background: transparent; border-style: dashed; color: var(--text-dim); font-weight: 500; letter-spacing: 0.04em; }
+.todo-pill.pill-none { background: transparent; border-style: dashed; border-color: var(--border-color); color: var(--text-dim); }

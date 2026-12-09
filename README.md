@@ -24,7 +24,7 @@ Menú **⋯** > Tema de color: 18 temas a elegir. Los botones Enlaces / Gestor /
 - **Sintaxis rápida** al crear o editar una tarea: `!alta` / `!media` / `!baja`, `@hoy` / `@mañana` / `@viernes` / `@3d` / `@15/12` y `#etiqueta`. Ejemplo: `Entregar informe !alta @viernes #informe`.
 - Arrastra el asa `⋮⋮` para reordenar o mover una tarea a otra lista. Pegar varias líneas crea una tarea por línea.
 - Borrar, ordenar y archivar se pueden deshacer. En el menú ⋯ de cada lista: ordenar, limpiar hechas (van a un archivo plegable) y copiar como texto.
-- Sobre cada lista aparece una franja con las tareas **vencidas**, **para hoy** y **próximas**; un clic filtra la lista a ese grupo y otro clic quita el filtro.
+- Sobre cada lista aparece una franja con las tareas **vencidas**, **para hoy**, **próximas** y **sin fecha**; un clic filtra la lista a ese grupo y otro clic quita el filtro.
 - Por defecto lo importante (prioridad alta y fecha cercana) sube arriba; se puede desactivar desde el menú ⋯ de la lista.
 
 ## Versiones

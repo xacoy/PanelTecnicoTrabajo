@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.12.1';
+const APP_VERSION = '2.13.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -800,9 +800,10 @@ const TodoUtil = {
         return ka[0] - kb[0] || ka[1] - kb[1] || ka[2].localeCompare(kb[2]);
     },
 
-    // Grupo de urgencia de una tarea pendiente con fecha: late, today o soon
+    // Grupo de una tarea pendiente: late, today, soon (con fecha) o none (sin fecha)
     group(task) {
-        if (task.d || !task.due) return null;
+        if (task.d) return null;
+        if (!task.due) return 'none';
         const n = this.diffDays(task.due);
         return n < 0 ? 'late' : n === 0 ? 'today' : 'soon';
     },
@@ -984,12 +985,12 @@ const WidgetsManager = {
     // Franja resumen: vencidas, hoy y próximas; un clic filtra la lista a ese grupo
     filters: new WeakMap(),
     buildStrip(widget) {
-        const counts = { late: 0, today: 0, soon: 0 };
+        const counts = { late: 0, today: 0, soon: 0, none: 0 };
         widget.tasks.forEach(task => { const g = TodoUtil.group(task); if (g) counts[g]++; });
-        if (!counts.late && !counts.today && !counts.soon) return null;
+        if (!counts.late && !counts.today && !counts.soon && !counts.none) return null;
         const active = counts[this.filters.get(widget)] ? this.filters.get(widget) : null;
         const strip = DomUtils.createEl('div', { class: 'todo-strip', attrs: { role: 'group', 'aria-label': 'Resumen por fecha' } });
-        [['late', 'vencidas', 'vencida'], ['today', 'para hoy', 'para hoy'], ['soon', 'próximas', 'próxima']].forEach(([key, plural, singular]) => {
+        [['late', 'vencidas', 'vencida'], ['today', 'para hoy', 'para hoy'], ['soon', 'próximas', 'próxima'], ['none', 'sin fecha', 'sin fecha']].forEach(([key, plural, singular]) => {
             if (!counts[key]) return;
             const pill = DomUtils.createEl('button', {
                 class: `todo-pill pill-${key}` + (active === key ? ' on' : ''),

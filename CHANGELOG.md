@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 2.13.0
+- La franja resumen de cada lista incluye también las tareas "sin fecha", y un clic las filtra como al resto de grupos.
+
 ## 2.12.1
 - Interfaz: las tareas pendientes sin fecha muestran el chip "SIN FECHA".
 
