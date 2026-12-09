@@ -3907,3 +3907,14 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
 #main-form.flash { animation: formFlash 2.2s ease-out; }
 @keyframes formFlash { 0%, 55% { box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.75), 0 0 28px rgba(var(--primary-rgb), 0.45); } 100% { box-shadow: none; } }
 @media (max-width: 1080px) { .gestor-ask { bottom: 84px; } .toast { bottom: 84px; } }
+
+/* ============================================
+   3.2.1 · El To-Do se amplía con sus tareas
+============================================ */
+.widgets-col > * { flex-shrink: 0; }
+.todo-box .todo-list {
+    resize: none;
+    height: auto !important;
+    max-height: max(280px, calc(100vh - 230px));
+    overflow-y: auto;
+}

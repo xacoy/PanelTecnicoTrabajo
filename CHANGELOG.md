@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.2.1
+- El To-Do se amplía solo según crecen sus tareas y subtareas (ya no se queda en una altura fija con barra interna). Solo hay un tope para que la cabecera siga a la vista: pasado ese punto la lista tiene su propia barra de desplazamiento.
+
 ## 3.2.0
 - Subtareas: desde el menú ⋯ de cada tarea, «Añadir subtarea…» (Enter para encadenar otra, Esc para acabar). La tarea muestra un contador «2/4» (clic para plegar o desplegar) y una barra de progreso; cada subtarea tiene su casilla y su menú (editar, eliminar con deshacer). Al marcar la última, la tarea se completa; al marcar la tarea, sus subtareas se completan. El buscador y «Copiar como texto» también las incluyen.
 - Al marcar una tarea como hecha se pregunta si se manda al Gestor. Con «Sí» se abre el Gestor (aunque estuviera oculto o en móvil) con la fecha de hoy, la descripción (con las subtareas hechas) y el ticket si aparece en el texto, para completarlo o corregirlo antes de guardar.

@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.2.0';
+const APP_VERSION = '3.2.1';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -961,11 +961,7 @@ const WidgetsManager = {
         }
 
         const list = DomUtils.createEl('ul', { class: 'todo-list' });
-        if (widget.h) list.style.height = widget.h + 'px';
-        FieldSizes.observe(list, (h) => {
-            widget.h = h;
-            Storage.saveWidgets(State.widgets);
-        });
+        delete widget.h; // la lista crece sola con sus tareas
         this.bindDropZone(list, widget, () => widget.tasks.length);
         let order = widget.tasks.map((task, ti) => ({ task, ti }));
         if (widget.auto !== false) order.sort((a, b) => TodoUtil.compare(a.task, b.task) || a.ti - b.ti);
