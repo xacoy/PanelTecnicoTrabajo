@@ -19,6 +19,13 @@ El repositorio solo contiene datos de ejemplo.
 
 Menú **⋯** > Tema de color: 18 temas a elegir. Los botones Enlaces / Gestor / Notas de la barra superior muestran u ocultan cada apartado. La versión aparece junto al título.
 
+## Listas de tareas
+
+- **Sintaxis rápida** al crear o editar una tarea: `!alta` / `!media` / `!baja`, `@hoy` / `@mañana` / `@viernes` / `@3d` / `@15/12` y `#etiqueta`. Ejemplo: `Entregar informe !alta @viernes #informe`.
+- Arrastra el asa `⋮⋮` para reordenar o mover una tarea a otra lista. Pegar varias líneas crea una tarea por línea.
+- Borrar, ordenar y archivar se pueden deshacer. En el menú ⋯ de cada lista: ordenar, limpiar hechas (van a un archivo plegable) y copiar como texto.
+- La vista **Hoy** aparece sola sobre las listas cuando hay tareas vencidas o con fecha de hoy.
+
 ## Versiones
 
 La versión aparece junto al título: funcionalidad mayor sube el primer número, funcionalidad menor el central y un cambio de interfaz el último; una corrección de errores añade el sufijo `-revN` (por ejemplo 2.9.3-rev1). Consulta `CHANGELOG.md`.

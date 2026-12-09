@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.9.4';
+const APP_VERSION = '2.10.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -677,12 +677,162 @@ const NoteBox = {
     }
 };
 
+// Aviso temporal con acción opcional de deshacer
+const Toast = {
+    el: null,
+    timer: null,
+
+    show(message, undo) {
+        this.hide();
+        const el = DomUtils.createEl('div', { class: 'toast', attrs: { role: 'status' } });
+        el.appendChild(DomUtils.createEl('span', { text: message }));
+        if (undo) {
+            const btn = DomUtils.createEl('button', { class: 'toast-undo', text: 'Deshacer', attrs: { type: 'button' } });
+            btn.addEventListener('click', () => { this.hide(); undo(); });
+            el.appendChild(btn);
+        }
+        document.body.appendChild(el);
+        this.el = el;
+        this.timer = setTimeout(() => this.hide(), 7000);
+    },
+
+    hide() {
+        clearTimeout(this.timer);
+        if (this.el) this.el.remove();
+        this.el = null;
+    }
+};
+
+// Utilidades de las tareas: sintaxis rápida (!prioridad @fecha #etiqueta), fechas y chips
+const TodoUtil = {
+    PRI_NAME: { h: 'alta', m: 'media', l: 'baja' },
+    PRI_ORDER: { h: 0, m: 1, l: 2 },
+    DAYS: ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'],
+
+    norm(s) {
+        return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    },
+
+    iso(date) {
+        const p = (n) => String(n).padStart(2, '0');
+        return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
+    },
+
+    fromIso(iso) {
+        const [y, m, d] = iso.split('-').map(Number);
+        return new Date(y, m - 1, d);
+    },
+
+    addDays(n) {
+        const d = new Date();
+        d.setDate(d.getDate() + n);
+        return this.iso(d);
+    },
+
+    // Días desde hoy hasta la fecha (negativo = ya pasó)
+    diffDays(iso) {
+        return Math.round((this.fromIso(iso) - this.fromIso(this.addDays(0))) / 86400000);
+    },
+
+    validDate(y, m, d) {
+        const date = new Date(y, m - 1, d);
+        return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? this.iso(date) : null;
+    },
+
+    // hoy, mañana, pasado, lunes…domingo (el próximo), 3d, 15/12, 15/12/2026, 2026-12-15
+    parseDate(raw) {
+        const s = this.norm(raw);
+        if (s === 'hoy') return this.addDays(0);
+        if (s === 'manana') return this.addDays(1);
+        if (s === 'pasado') return this.addDays(2);
+        let m = s.match(/^(\d{1,3})d$/);
+        if (m) return this.addDays(+m[1]);
+        const wd = this.DAYS.indexOf(s);
+        if (wd >= 0) return this.addDays((wd - new Date().getDay() + 7) % 7 || 7);
+        m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (m) return this.validDate(+m[1], +m[2], +m[3]);
+        m = s.match(/^(\d{1,2})[/.-](\d{1,2})(?:[/.-](\d{2,4}))?$/);
+        if (m) {
+            let y = m[3] ? +m[3] : new Date().getFullYear();
+            if (y < 100) y += 2000;
+            return this.validDate(y, +m[2], +m[1]);
+        }
+        return null;
+    },
+
+    // Separa el texto de la tarea de sus marcas: { t, p?, due?, g? }
+    parse(text) {
+        const out = {};
+        let t = ' ' + String(text) + ' ';
+        t = t.replace(/(\s)!(alta|media|baja)(?=\s)/i, (all, sp, word) => {
+            out.p = { alta: 'h', media: 'm', baja: 'l' }[this.norm(word)];
+            return sp;
+        });
+        t = t.replace(/(\s)@(\S+)(?=\s)/, (all, sp, word) => {
+            const due = this.parseDate(word);
+            if (!due) return all;
+            out.due = due;
+            return sp;
+        });
+        t = t.replace(/(\s)#([\p{L}\p{N}_-]+)(?=\s)/u, (all, sp, word) => {
+            out.g = word;
+            return sp;
+        });
+        out.t = t.replace(/\s+/g, ' ').trim();
+        return out;
+    },
+
+    // Texto editable de una tarea, con su sintaxis rápida
+    serialize(task) {
+        return [task.t, task.p ? '!' + this.PRI_NAME[task.p] : '', task.due ? '@' + task.due : '', task.g ? '#' + task.g : '']
+            .filter(Boolean).join(' ');
+    },
+
+    short(text) {
+        return text.length > 28 ? text.slice(0, 27) + '…' : text;
+    },
+
+    // Chips (prioridad, fecha, etiqueta) de una tarea; las hechas van sin colores de alerta
+    chips(task, done) {
+        const chips = [];
+        if (task.p) chips.push({ cls: 'chip-pri-' + task.p, text: '● ' + this.PRI_NAME[task.p], title: 'Prioridad' });
+        if (task.due) {
+            const n = this.diffDays(task.due);
+            let cls = 'chip-ok';
+            let text;
+            if (n < 0) { cls = 'chip-late'; text = `vencida · ${-n} d`; }
+            else if (n === 0) { cls = 'chip-soon'; text = 'hoy'; }
+            else if (n === 1) { cls = 'chip-soon'; text = 'mañana'; }
+            else if (n <= 6) text = `en ${n} d`;
+            else text = this.fromIso(task.due).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+            chips.push({ cls: done ? 'chip-ok' : cls, text: '📅 ' + text, title: 'Fecha límite: ' + this.fromIso(task.due).toLocaleDateString('es-ES') });
+        }
+        if (task.g) chips.push({ cls: 'chip-tag', text: '#' + task.g, title: 'Etiqueta' });
+        return chips;
+    },
+
+    chipEl(chip) {
+        return DomUtils.createEl('span', { class: 'todo-chip ' + chip.cls, text: chip.text, attrs: { title: chip.title } });
+    },
+
+    // Copia del contenido de una lista para poder deshacer un cambio
+    snapshot(widget) {
+        const saved = JSON.parse(JSON.stringify({ tasks: widget.tasks, archive: widget.archive || [] }));
+        return () => {
+            widget.tasks = saved.tasks;
+            widget.archive = saved.archive;
+        };
+    }
+};
+
 const WidgetsManager = {
     render() {
         const container = DomUtils.getById('sidebar-container');
         container.innerHTML = '';
 
-        // Las listas van primero (debajo del bloc de notas) y después las notas
+        // Primero la vista "Hoy" (si hay tareas vencidas o de hoy), luego las listas y después las notas
+        const today = this.createTodayBox();
+        if (today) container.appendChild(today);
         const order = State.widgets.map((widget, idx) => idx)
             .sort((a, b) => (State.widgets[a].type === 'todo' ? 0 : 1) - (State.widgets[b].type === 'todo' ? 0 : 1));
         order.forEach(idx => {
@@ -754,10 +904,40 @@ const WidgetsManager = {
             class: 'todo-in',
             attrs: {
                 type: 'text',
-                placeholder: '+ Tarea (Enter)...'
+                placeholder: '+ Tarea… !alta @viernes #etiqueta',
+                'aria-label': 'Nueva tarea',
+                title: 'Prioridad: !alta !media !baja · Fecha: @hoy @mañana @viernes @3d @15/12 · Etiqueta: #nombre'
             }
         });
-        input.addEventListener('keypress', (e) => this.addTask(e, idx));
+        const preview = DomUtils.createEl('div', { class: 'todo-parse', attrs: { 'aria-live': 'polite' } });
+        preview.hidden = true;
+        input.addEventListener('input', () => {
+            const parsed = TodoUtil.parse(input.value);
+            const chips = TodoUtil.chips(parsed, false);
+            preview.hidden = !chips.length;
+            preview.replaceChildren(DomUtils.createEl('span', { text: 'Detectado:' }), ...chips.map(TodoUtil.chipEl));
+        });
+        input.addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.isComposing) return;
+            if (this.addTasks(widget, [input.value])) {
+                this.focusInput = widget;
+                this.render();
+            }
+        });
+        // Pegar varias líneas: una tarea por línea
+        input.addEventListener('paste', (e) => {
+            const text = (e.clipboardData || window.clipboardData).getData('text');
+            if (!/[\r\n]/.test(text)) return;
+            e.preventDefault();
+            if (this.addTasks(widget, text.split(/\r?\n/))) {
+                this.focusInput = widget;
+                this.render();
+            }
+        });
+        if (this.focusInput === widget) {
+            this.focusInput = null;
+            setTimeout(() => input.focus(), 0);
+        }
 
         const list = DomUtils.createEl('ul', { class: 'todo-list' });
         if (widget.h) list.style.height = widget.h + 'px';
@@ -765,43 +945,201 @@ const WidgetsManager = {
             widget.h = h;
             Storage.saveWidgets(State.widgets);
         });
-        widget.tasks.forEach((task, ti) => {
-            const item = DomUtils.createEl('li', { class: 'todo-item' });
-            const checkbox = DomUtils.createEl('input', {
-                attrs: { type: 'checkbox', 'aria-label': 'Marcar como hecha' }
-            });
-            checkbox.checked = !!task.d;
-            checkbox.addEventListener('change', () => this.toggleTask(idx, ti));
+        this.bindDropZone(list, widget, () => widget.tasks.length);
+        widget.tasks.forEach((task, ti) => list.appendChild(this.buildTaskItem(widget, task, ti)));
+        if (!widget.tasks.length) {
+            list.appendChild(DomUtils.createEl('li', { class: 'todo-empty', text: 'Sin tareas' }));
+        }
 
-            const text = DomUtils.createEl('span', {
-                class: `todo-text ${task.d ? 'done' : ''}`,
-                text: task.t
-            });
-            text.addEventListener('click', () => this.toggleTask(idx, ti));
+        const els = [input, preview, list];
+        if ((widget.archive || []).length) els.push(this.buildArchive(widget));
+        return els;
+    },
 
-            const btnEditTask = DomUtils.createEl('span', {
-                text: '✎',
-                attrs: { title: 'Editar tarea', role: 'button', tabindex: '0', style: 'cursor:pointer; font-size:12px; color:var(--text-dim)' }
-            });
-            btnEditTask.addEventListener('click', () => this.startEditTask(item, text, idx, ti));
-            btnEditTask.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') this.startEditTask(item, text, idx, ti);
-            });
+    // Una tarea: asa para arrastrar, franja de prioridad, casilla, texto, chips y acciones
+    buildTaskItem(widget, task, ti) {
+        const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') });
 
-            const btnDel = DomUtils.createEl('span', {
-                text: '✕',
-                attrs: { title: 'Borrar tarea', style: 'cursor:pointer; font-size:11px; color:#ef4444' }
-            });
-            btnDel.addEventListener('click', () => this.deleteTask(idx, ti));
-
-            item.appendChild(checkbox);
-            item.appendChild(text);
-            item.appendChild(btnEditTask);
-            item.appendChild(btnDel);
-            list.appendChild(item);
+        const grip = DomUtils.createEl('span', {
+            class: 'todo-grip',
+            html: '⋮⋮',
+            attrs: { title: 'Arrastrar para reordenar o mover a otra lista', 'aria-hidden': 'true' }
+        });
+        grip.addEventListener('mousedown', () => { item.draggable = true; });
+        grip.addEventListener('mouseup', () => { item.draggable = false; });
+        item.addEventListener('dragstart', (e) => {
+            this.drag = { widget, ti };
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', task.t);
+            item.classList.add('dragging');
+        });
+        item.addEventListener('dragend', () => {
+            item.draggable = false;
+            this.drag = null;
+            this.clearDropMarks();
+            item.classList.remove('dragging');
+        });
+        item.addEventListener('dragover', (e) => {
+            if (!this.drag) return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.clearDropMarks();
+            const rect = item.getBoundingClientRect();
+            item.classList.add(e.clientY < rect.top + rect.height / 2 ? 'drop-before' : 'drop-after');
+        });
+        item.addEventListener('drop', (e) => {
+            if (!this.drag) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = item.getBoundingClientRect();
+            this.moveTask(widget, e.clientY < rect.top + rect.height / 2 ? ti : ti + 1);
         });
 
-        return [input, list];
+        const checkbox = DomUtils.createEl('input', {
+            attrs: { type: 'checkbox', 'aria-label': 'Marcar como hecha' }
+        });
+        checkbox.checked = !!task.d;
+        checkbox.addEventListener('change', () => this.toggleTask(task));
+
+        const main = DomUtils.createEl('div', { class: 'todo-main' });
+        const text = DomUtils.createEl('span', {
+            class: `todo-text ${task.d ? 'done' : ''}`,
+            text: task.t
+        });
+        text.addEventListener('click', () => this.toggleTask(task));
+        main.appendChild(text);
+        const chips = TodoUtil.chips(task, !!task.d);
+        if (chips.length) {
+            const meta = DomUtils.createEl('div', { class: 'todo-meta' });
+            chips.forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));
+            main.appendChild(meta);
+        }
+
+        const btnEditTask = DomUtils.createEl('span', {
+            class: 'todo-act',
+            text: '✎',
+            attrs: { title: 'Editar tarea', role: 'button', tabindex: '0' }
+        });
+        btnEditTask.addEventListener('click', () => this.startEditTask(item, main, task));
+        btnEditTask.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.startEditTask(item, main, task);
+        });
+
+        const btnDel = DomUtils.createEl('span', {
+            class: 'todo-act todo-del',
+            text: '✕',
+            attrs: { title: 'Borrar tarea', role: 'button', tabindex: '0' }
+        });
+        btnDel.addEventListener('click', () => this.deleteTask(widget, ti));
+        btnDel.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') this.deleteTask(widget, ti);
+        });
+
+        item.append(grip, checkbox, main, btnEditTask, btnDel);
+        return item;
+    },
+
+    // Archivo de tareas hechas: plegable, con restaurar y vaciar
+    openArchives: new WeakSet(),
+    buildArchive(widget) {
+        const wrap = DomUtils.createEl('div', { class: 'todo-archive' });
+        const open = this.openArchives.has(widget);
+        const head = DomUtils.createEl('div', {
+            class: 'todo-archive-head',
+            attrs: { role: 'button', tabindex: '0', 'aria-expanded': String(open) }
+        });
+        head.appendChild(DomUtils.createEl('span', { class: 'note-chevron', html: Icons.svg('chev'), attrs: { 'aria-hidden': 'true' } }));
+        head.appendChild(DomUtils.createEl('span', { text: `Archivo (${widget.archive.length} hechas)` }));
+        const toggle = () => {
+            if (this.openArchives.has(widget)) this.openArchives.delete(widget);
+            else this.openArchives.add(widget);
+            this.render();
+        };
+        head.addEventListener('click', toggle);
+        head.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+        wrap.classList.toggle('collapsed', !open);
+        wrap.appendChild(head);
+
+        if (open) {
+            const list = DomUtils.createEl('ul', { class: 'todo-list todo-archive-list' });
+            widget.archive.forEach((task, ai) => {
+                const li = DomUtils.createEl('li', { class: 'todo-item' });
+                li.appendChild(DomUtils.createEl('span', { class: 'todo-text done', text: task.t }));
+                const restore = DomUtils.createEl('span', {
+                    class: 'todo-act', text: '↩',
+                    attrs: { title: 'Restaurar a la lista', role: 'button', tabindex: '0' }
+                });
+                restore.addEventListener('click', () => {
+                    const [t] = widget.archive.splice(ai, 1);
+                    t.d = false;
+                    widget.tasks.push(t);
+                    this.render();
+                });
+                const del = DomUtils.createEl('span', {
+                    class: 'todo-act todo-del', text: '✕',
+                    attrs: { title: 'Borrar definitivamente', role: 'button', tabindex: '0' }
+                });
+                del.addEventListener('click', () => {
+                    const undo = TodoUtil.snapshot(widget);
+                    widget.archive.splice(ai, 1);
+                    this.render();
+                    Toast.show('Tarea borrada del archivo', () => { undo(); this.render(); });
+                });
+                li.append(restore, del);
+                list.appendChild(li);
+            });
+            wrap.appendChild(list);
+            const clear = DomUtils.createEl('button', {
+                class: 'todo-archive-clear', text: 'Vaciar archivo',
+                attrs: { type: 'button' }
+            });
+            clear.addEventListener('click', () => {
+                const undo = TodoUtil.snapshot(widget);
+                widget.archive = [];
+                this.render();
+                Toast.show('Archivo vaciado', () => { undo(); this.render(); });
+            });
+            wrap.appendChild(clear);
+        }
+        return wrap;
+    },
+
+    // --- Arrastrar y soltar ---
+    drag: null,
+    focusInput: null,
+
+    clearDropMarks() {
+        document.querySelectorAll('.drop-before, .drop-after, .drop-target').forEach(el =>
+            el.classList.remove('drop-before', 'drop-after', 'drop-target'));
+    },
+
+    // Permite soltar al final de una lista (o en una vacía) y sobre la cabecera de la lista
+    bindDropZone(el, widget, endIndex) {
+        el.addEventListener('dragover', (e) => {
+            if (!this.drag) return;
+            e.preventDefault();
+            this.clearDropMarks();
+            el.classList.add('drop-target');
+        });
+        el.addEventListener('drop', (e) => {
+            if (!this.drag) return;
+            e.preventDefault();
+            this.moveTask(widget, endIndex());
+        });
+    },
+
+    // Mueve la tarea arrastrada a la posición `to` de la lista destino
+    moveTask(target, to) {
+        const src = this.drag;
+        this.drag = null;
+        this.clearDropMarks();
+        if (!src) return;
+        const [task] = src.widget.tasks.splice(src.ti, 1);
+        if (src.widget === target && src.ti < to) to--;
+        target.tasks.splice(Math.max(0, Math.min(to, target.tasks.length)), 0, task);
+        this.render();
     },
 
     // Listas minimizadas durante la sesión (siempre se abren al cargar)
@@ -828,16 +1166,29 @@ const WidgetsManager = {
         header.appendChild(title);
 
         const actions = DomUtils.createEl('div', { class: 'header-actions' });
-        actions.appendChild(ActionMenu.button([
+        const menu = [
             { icon: 'pencil', label: 'Renombrar…', run: () => this.editTitle(idx) },
-            { icon: 'trash', label: 'Eliminar', danger: true, run: () => this.delete(idx) }
-        ], 'Acciones de la lista'));
+            { icon: 'listcheck', label: 'Ordenar por prioridad y fecha', run: () => this.sortTasks(widget) }
+        ];
+        if (done) menu.push({ icon: 'trash', label: `Limpiar hechas (${done})`, run: () => this.archiveDone(widget) });
+        menu.push({ icon: 'copy', label: 'Copiar como texto', run: () => this.copyList(widget) });
+        menu.push({ icon: 'trash', label: 'Eliminar', danger: true, run: () => this.delete(idx) });
+        actions.appendChild(ActionMenu.button(menu, 'Acciones de la lista'));
         header.appendChild(actions);
+        this.bindDropZone(header, widget, () => widget.tasks.length);
+
+        const progress = DomUtils.createEl('div', {
+            class: 'todo-progress',
+            attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(widget.tasks.length ? Math.round(done * 100 / widget.tasks.length) : 0), 'aria-label': 'Progreso de la lista' }
+        });
+        progress.appendChild(DomUtils.createEl('i'));
+        progress.firstChild.style.width = (widget.tasks.length ? done * 100 / widget.tasks.length : 0) + '%';
 
         const body = DomUtils.createEl('div', { class: 'note-body' });
         this.buildTodoBody(widget, idx).forEach(el => body.appendChild(el));
 
         box.appendChild(header);
+        box.appendChild(progress);
         box.appendChild(body);
 
         if (this.collapsedTodos.has(widget)) {
@@ -852,6 +1203,67 @@ const WidgetsManager = {
         return box;
     },
 
+    // Vista "Hoy": tareas pendientes vencidas o que vencen hoy, de todas las listas
+    hoyCollapsed: false,
+    createTodayBox() {
+        const items = [];
+        State.widgets.forEach(widget => {
+            if (widget.type !== 'todo') return;
+            widget.tasks.forEach(task => {
+                if (!task.d && task.due && TodoUtil.diffDays(task.due) <= 0) items.push({ widget, task });
+            });
+        });
+        if (!items.length) return null;
+        items.sort((a, b) => a.task.due.localeCompare(b.task.due) ||
+            (TodoUtil.PRI_ORDER[a.task.p] ?? 3) - (TodoUtil.PRI_ORDER[b.task.p] ?? 3));
+
+        const box = DomUtils.createEl('div', { class: 'quick-note-box todo-box today-box' });
+        const header = DomUtils.createEl('div', {
+            class: 'quick-note-header',
+            attrs: { role: 'button', tabindex: '0', 'aria-expanded': String(!this.hoyCollapsed), title: 'Minimizar / expandir' }
+        });
+        const title = DomUtils.createEl('span', { class: 'quick-note-title' });
+        title.appendChild(DomUtils.createEl('span', { class: 'note-chevron', html: Icons.svg('chev'), attrs: { 'aria-hidden': 'true' } }));
+        title.appendChild(DomUtils.createEl('span', { class: 'note-icon', html: Icons.svg('calendar') }));
+        const dateText = new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
+        title.appendChild(DomUtils.createEl('span', { class: 'note-title-text', text: `HOY · ${dateText}` }));
+        title.appendChild(DomUtils.createEl('span', {
+            class: 'counter-badge',
+            text: String(items.length),
+            attrs: { title: 'Tareas vencidas o para hoy' }
+        }));
+        header.appendChild(title);
+
+        const body = DomUtils.createEl('div', { class: 'note-body' });
+        const section = (label, group) => {
+            if (!group.length) return;
+            body.appendChild(DomUtils.createEl('div', { class: 'todo-section', text: label }));
+            const list = DomUtils.createEl('ul', { class: 'todo-list today-list' });
+            group.forEach(({ widget, task }) => {
+                const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') });
+                const checkbox = DomUtils.createEl('input', { attrs: { type: 'checkbox', 'aria-label': 'Marcar como hecha' } });
+                checkbox.addEventListener('change', () => this.toggleTask(task));
+                const main = DomUtils.createEl('div', { class: 'todo-main' });
+                main.appendChild(DomUtils.createEl('span', { class: 'todo-text', text: task.t }));
+                const meta = DomUtils.createEl('div', { class: 'todo-meta' });
+                TodoUtil.chips(task, false).forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));
+                meta.appendChild(DomUtils.createEl('span', { class: 'todo-src', text: widget.title }));
+                main.appendChild(meta);
+                item.append(checkbox, main);
+                list.appendChild(item);
+            });
+            body.appendChild(list);
+        };
+        section('Vencidas', items.filter(i => TodoUtil.diffDays(i.task.due) < 0));
+        section('Para hoy', items.filter(i => TodoUtil.diffDays(i.task.due) === 0));
+
+        box.append(header, body);
+        if (this.hoyCollapsed) box.classList.add('collapsed');
+        box._onToggle = (collapsed) => { this.hoyCollapsed = collapsed; };
+        NoteBox.bind(box, header);
+        return box;
+    },
+
     toggleMinimize(idx) {
         State.widgets[idx].min = !State.widgets[idx].min;
         this.render();
@@ -862,27 +1274,31 @@ const WidgetsManager = {
         Storage.saveWidgets(State.widgets);
     },
 
-    addTask(e, idx) {
-        if (e.key !== 'Enter' || !e.target.value.trim()) return;
-        State.widgets[idx].tasks.push({ t: e.target.value.trim(), d: false });
-        e.target.value = '';
+    // Añade tareas desde texto con la sintaxis rápida; devuelve true si añadió alguna
+    addTasks(widget, lines) {
+        let added = false;
+        lines.forEach(line => {
+            const parsed = TodoUtil.parse(line);
+            if (!parsed.t) return;
+            widget.tasks.push({ ...parsed, d: false });
+            added = true;
+        });
+        return added;
+    },
+
+    toggleTask(task) {
+        task.d = !task.d;
         this.render();
     },
 
-    toggleTask(idx, ti) {
-        State.widgets[idx].tasks[ti].d = !State.widgets[idx].tasks[ti].d;
-        this.render();
-    },
-
-    // Edita el texto de una tarea en el sitio: Enter guarda, Esc cancela
-    startEditTask(item, textEl, idx, ti) {
-        const task = State.widgets[idx].tasks[ti];
+    // Edita la tarea en el sitio (con su sintaxis rápida): Enter guarda, Esc cancela
+    startEditTask(item, mainEl, task) {
         const input = DomUtils.createEl('input', {
             class: 'todo-in todo-edit',
             attrs: { type: 'text', 'aria-label': 'Editar tarea' }
         });
-        input.value = task.t;
-        item.replaceChild(input, textEl);
+        input.value = TodoUtil.serialize(task);
+        item.replaceChild(input, mainEl);
         input.focus();
         input.setSelectionRange(input.value.length, input.value.length);
 
@@ -890,8 +1306,11 @@ const WidgetsManager = {
         const finish = (save) => {
             if (finished) return;
             finished = true;
-            const value = input.value.trim();
-            if (save && value) task.t = value;
+            const parsed = TodoUtil.parse(input.value);
+            if (save && parsed.t) {
+                delete task.p; delete task.due; delete task.g;
+                Object.assign(task, parsed);
+            }
             this.render();
         };
         input.addEventListener('keydown', (e) => {
@@ -901,9 +1320,46 @@ const WidgetsManager = {
         input.addEventListener('blur', () => finish(true));
     },
 
-    deleteTask(idx, ti) {
-        State.widgets[idx].tasks.splice(ti, 1);
+    deleteTask(widget, ti) {
+        const undo = TodoUtil.snapshot(widget);
+        const [task] = widget.tasks.splice(ti, 1);
         this.render();
+        Toast.show(`Tarea «${TodoUtil.short(task.t)}» borrada`, () => { undo(); this.render(); });
+    },
+
+    // Mueve las tareas hechas al archivo de la lista
+    archiveDone(widget) {
+        const undo = TodoUtil.snapshot(widget);
+        const done = widget.tasks.filter(task => task.d);
+        if (!done.length) return;
+        widget.archive = (widget.archive || []).concat(done);
+        widget.tasks = widget.tasks.filter(task => !task.d);
+        this.render();
+        Toast.show(`${done.length} ${done.length === 1 ? 'tarea archivada' : 'tareas archivadas'}`, () => { undo(); this.render(); });
+    },
+
+    // Hechas al final, luego prioridad (alta primero) y fecha más cercana; estable en empates
+    sortTasks(widget) {
+        const undo = TodoUtil.snapshot(widget);
+        const key = (task) => [
+            task.d ? 1 : 0,
+            TodoUtil.PRI_ORDER[task.p] ?? 3,
+            task.due || '9999-99-99'
+        ];
+        widget.tasks = widget.tasks
+            .map((task, i) => ({ task, i, k: key(task) }))
+            .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2].localeCompare(b.k[2]) || a.i - b.i)
+            .map(x => x.task);
+        this.render();
+        Toast.show('Lista ordenada', () => { undo(); this.render(); });
+    },
+
+    // Copia la lista como checklist de texto
+    copyList(widget) {
+        const text = widget.title + '\n' + widget.tasks.map(task => `- [${task.d ? 'x' : ' '}] ${TodoUtil.serialize(task)}`).join('\n');
+        const done = () => Toast.show('Lista copiada al portapapeles');
+        if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('Copia la lista:', text));
+        else prompt('Copia la lista:', text);
     },
 
     editTitle(idx) {
@@ -927,6 +1383,7 @@ const WidgetsManager = {
             title: title.toUpperCase(),
             content: '',
             tasks: [],
+            archive: [],
             min: false
         });
         this.render();

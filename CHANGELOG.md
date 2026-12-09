@@ -6,6 +6,12 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 2.10.0
+- Listas de tareas: prioridad (`!alta`, `!media`, `!baja`), fecha límite (`@hoy`, `@mañana`, `@viernes`, `@3d`, `@15/12`) y etiqueta (`#nombre`) con sintaxis rápida y vista previa; chips de color según la fecha (vencida, hoy, próxima).
+- Las tareas se reordenan arrastrando el asa ⋮⋮, también hacia otra lista. Pegar varias líneas crea una tarea por línea.
+- Deshacer al borrar, ordenar o archivar; "Limpiar hechas" mueve las completadas a un archivo plegable (restaurar o vaciar).
+- Vista "Hoy" con las tareas vencidas o de hoy de todas las listas; barra de progreso en cada lista; copiar una lista como texto.
+
 ## 2.9.4
 - Interfaz: los botones de editar y borrar de cada enlace pasan a un menú de tres puntos, sin cuadro oscuro sobre el enlace.
 
