@@ -2971,9 +2971,6 @@ table.records-table tr.record-row td:last-child {
     gap: 3px;
 }
 
-.todo-item.pri-h { box-shadow: inset 3px 0 0 var(--danger); padding-left: 6px; }
-.todo-item.pri-m { box-shadow: inset 3px 0 0 var(--warning); padding-left: 6px; }
-.todo-item.pri-l { box-shadow: inset 3px 0 0 var(--primary); padding-left: 6px; }
 
 .todo-grip {
     flex-shrink: 0;
@@ -2991,8 +2988,6 @@ table.records-table tr.record-row td:last-child {
 .todo-grip:focus { opacity: 0.8; }
 
 .todo-item.dragging { opacity: 0.45; }
-.todo-item.drop-before { box-shadow: 0 -2px 0 0 var(--primary); }
-.todo-item.drop-after { box-shadow: 0 2px 0 0 var(--primary); }
 .todo-list.drop-target,
 .quick-note-header.drop-target { outline: 2px dashed var(--primary); outline-offset: -2px; }
 
@@ -3150,3 +3145,94 @@ table.records-table tr.record-row td:last-child {
 @media (prefers-reduced-motion: reduce) {
     .todo-progress i { transition: none; }
 }
+
+/* ============================================
+   TAREAS: jerarquía visual (lo importante destaca)
+============================================ */
+
+.todo-box .todo-list { padding: 8px; }
+
+.todo-box .todo-item {
+    margin-bottom: 5px;
+    padding: 7px 8px;
+    border: 1px solid rgba(var(--s1-rgb), 0.18);
+    border-left: 4px solid transparent;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.todo-box .todo-item:last-child { border-bottom: 1px solid rgba(var(--s1-rgb), 0.18); margin-bottom: 0; }
+.todo-box .todo-item:hover { background: rgba(var(--primary-rgb), 0.1); }
+.todo-box .todo-item.drop-before { box-shadow: 0 -2px 0 0 var(--primary); }
+.todo-box .todo-item.drop-after { box-shadow: 0 2px 0 0 var(--primary); }
+
+/* Alta: tinte rojo, texto en negrita y chip sólido */
+.todo-box .todo-item.pri-h {
+    border-left-color: var(--danger);
+    border-color: rgba(239, 68, 68, 0.45);
+    border-left-color: var(--danger);
+    background: linear-gradient(90deg, rgba(239, 68, 68, 0.24), rgba(239, 68, 68, 0.05) 70%);
+}
+.todo-box .todo-item.pri-h .todo-text { font-weight: 700; font-size: 0.8rem; color: #fff; }
+
+/* Media: tinte ámbar suave */
+.todo-box .todo-item.pri-m {
+    border-left-color: var(--warning);
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(245, 158, 11, 0.03) 70%);
+}
+.todo-box .todo-item.pri-m .todo-text { font-weight: 600; }
+
+/* Baja: discreta */
+.todo-box .todo-item.pri-l { border-left-color: rgba(var(--primary-rgb), 0.55); }
+.todo-box .todo-item.pri-l .todo-text { color: var(--text-dim); }
+
+/* Vencida: borde rojo y latido suave */
+.todo-box .todo-item.overdue { border-color: rgba(239, 68, 68, 0.7); animation: todo-pulse 2.4s ease-in-out infinite; }
+@keyframes todo-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    50% { box-shadow: 0 0 10px 0 rgba(239, 68, 68, 0.35); }
+}
+
+/* Hecha: se aplana para que no compita */
+.todo-box .todo-item.is-done {
+    background: transparent;
+    border-left-color: transparent;
+    border-color: rgba(var(--s1-rgb), 0.12);
+    opacity: 0.55;
+    animation: none;
+}
+.todo-box .todo-item.is-done .todo-text { font-weight: 400; color: var(--text-dim); }
+
+/* Chips más legibles; los importantes van rellenos */
+.todo-chip { font-size: 0.68rem; padding: 1px 8px; font-weight: 600; letter-spacing: 0.02em; }
+.todo-chip.chip-pri-h { background: var(--danger); border-color: var(--danger); color: #fff; text-transform: uppercase; letter-spacing: 0.05em; }
+.todo-chip.chip-pri-m { background: rgba(245, 158, 11, 0.25); border-color: var(--warning); color: #fde68a; }
+.todo-chip.chip-pri-l { background: transparent; color: var(--text-dim); border-color: var(--border-color); font-weight: 500; }
+.todo-chip.chip-late { background: #b91c1c; border-color: #ef4444; color: #fff; }
+.todo-chip.chip-soon { background: rgba(245, 158, 11, 0.3); border-color: var(--warning); color: #fde68a; }
+
+/* Avisos en la cabecera */
+.quick-note-box .counter-badge.badge-alta { background: var(--danger); border-color: var(--danger); color: #fff; font-weight: 700; }
+.quick-note-box .counter-badge.badge-late { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; font-weight: 700; }
+
+/* Barra de progreso siempre visible, incluso a 0 % */
+.todo-progress { height: 6px; background: rgba(255, 255, 255, 0.1); }
+.todo-progress i { box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
+
+/* Vista Hoy con más presencia */
+.today-box {
+    border-color: var(--primary);
+    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.2), rgba(var(--primary-rgb), 0.04));
+    box-shadow: 0 0 0 1px rgba(var(--primary-rgb), 0.25), var(--shadow-sm);
+}
+.today-box .note-icon { color: var(--primary-light); }
+.today-box .counter-badge { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.todo-section { color: var(--primary-light); font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+    .todo-box .todo-item.overdue { animation: none; }
+}
+
+.quick-note-box .counter-badge { white-space: nowrap; flex-shrink: 0; line-height: 1.4; padding: 1px 7px; }
+.today-box .todo-list { background: transparent; border-color: transparent; padding: 2px 0; }

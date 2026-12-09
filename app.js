@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.10.0';
+const APP_VERSION = '2.11.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -707,6 +707,7 @@ const Toast = {
 const TodoUtil = {
     PRI_NAME: { h: 'alta', m: 'media', l: 'baja' },
     PRI_ORDER: { h: 0, m: 1, l: 2 },
+    PRI_ICON: { h: '▲', m: '◆', l: '▼' },
     DAYS: ['domingo', 'lunes', 'martes', 'miercoles', 'jueves', 'viernes', 'sabado'],
 
     norm(s) {
@@ -788,6 +789,17 @@ const TodoUtil = {
             .filter(Boolean).join(' ');
     },
 
+    // Orden por importancia: hechas al final, prioridad (alta primero) y fecha más cercana
+    sortKey(task) {
+        return [task.d ? 1 : 0, this.PRI_ORDER[task.p] ?? 3, task.due || '9999-99-99'];
+    },
+
+    compare(a, b) {
+        const ka = this.sortKey(a);
+        const kb = this.sortKey(b);
+        return ka[0] - kb[0] || ka[1] - kb[1] || ka[2].localeCompare(kb[2]);
+    },
+
     short(text) {
         return text.length > 28 ? text.slice(0, 27) + '…' : text;
     },
@@ -795,7 +807,7 @@ const TodoUtil = {
     // Chips (prioridad, fecha, etiqueta) de una tarea; las hechas van sin colores de alerta
     chips(task, done) {
         const chips = [];
-        if (task.p) chips.push({ cls: 'chip-pri-' + task.p, text: '● ' + this.PRI_NAME[task.p], title: 'Prioridad' });
+        if (task.p) chips.push({ cls: 'chip-pri-' + task.p, text: this.PRI_ICON[task.p] + ' ' + this.PRI_NAME[task.p], title: 'Prioridad ' + this.PRI_NAME[task.p] });
         if (task.due) {
             const n = this.diffDays(task.due);
             let cls = 'chip-ok';
@@ -946,7 +958,9 @@ const WidgetsManager = {
             Storage.saveWidgets(State.widgets);
         });
         this.bindDropZone(list, widget, () => widget.tasks.length);
-        widget.tasks.forEach((task, ti) => list.appendChild(this.buildTaskItem(widget, task, ti)));
+        const order = widget.tasks.map((task, ti) => ({ task, ti }));
+        if (widget.auto) order.sort((a, b) => TodoUtil.compare(a.task, b.task) || a.ti - b.ti);
+        order.forEach(({ task, ti }) => list.appendChild(this.buildTaskItem(widget, task, ti)));
         if (!widget.tasks.length) {
             list.appendChild(DomUtils.createEl('li', { class: 'todo-empty', text: 'Sin tareas' }));
         }
@@ -958,7 +972,10 @@ const WidgetsManager = {
 
     // Una tarea: asa para arrastrar, franja de prioridad, casilla, texto, chips y acciones
     buildTaskItem(widget, task, ti) {
-        const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') });
+        const overdue = !task.d && task.due && TodoUtil.diffDays(task.due) < 0;
+        const item = DomUtils.createEl('li', {
+            class: 'todo-item' + (task.p ? ' pri-' + task.p : '') + (task.d ? ' is-done' : '') + (overdue ? ' overdue' : '')
+        });
 
         const grip = DomUtils.createEl('span', {
             class: 'todo-grip',
@@ -1163,12 +1180,17 @@ const WidgetsManager = {
             text: `${done}/${widget.tasks.length}`,
             attrs: { title: 'Tareas hechas / total' }
         }));
+        const high = widget.tasks.filter(task => !task.d && task.p === 'h').length;
+        const late = widget.tasks.filter(task => !task.d && task.due && TodoUtil.diffDays(task.due) < 0).length;
+        if (high) title.appendChild(DomUtils.createEl('span', { class: 'counter-badge badge-alta', text: `▲ ${high}`, attrs: { title: `${high} de prioridad alta pendientes` } }));
+        if (late) title.appendChild(DomUtils.createEl('span', { class: 'counter-badge badge-late', text: `⏰ ${late}`, attrs: { title: `${late} vencidas` } }));
         header.appendChild(title);
 
         const actions = DomUtils.createEl('div', { class: 'header-actions' });
         const menu = [
             { icon: 'pencil', label: 'Renombrar…', run: () => this.editTitle(idx) },
-            { icon: 'listcheck', label: 'Ordenar por prioridad y fecha', run: () => this.sortTasks(widget) }
+            { icon: 'listcheck', label: widget.auto ? '✓ Importantes primero (automático)' : 'Importantes primero (automático)', run: () => this.toggleAuto(widget) },
+            { icon: 'listcheck', label: 'Ordenar ahora y fijar el orden', run: () => this.sortTasks(widget) }
         ];
         if (done) menu.push({ icon: 'trash', label: `Limpiar hechas (${done})`, run: () => this.archiveDone(widget) });
         menu.push({ icon: 'copy', label: 'Copiar como texto', run: () => this.copyList(widget) });
@@ -1240,7 +1262,7 @@ const WidgetsManager = {
             body.appendChild(DomUtils.createEl('div', { class: 'todo-section', text: label }));
             const list = DomUtils.createEl('ul', { class: 'todo-list today-list' });
             group.forEach(({ widget, task }) => {
-                const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') });
+                const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') + (TodoUtil.diffDays(task.due) < 0 ? ' overdue' : '') });
                 const checkbox = DomUtils.createEl('input', { attrs: { type: 'checkbox', 'aria-label': 'Marcar como hecha' } });
                 checkbox.addEventListener('change', () => this.toggleTask(task));
                 const main = DomUtils.createEl('div', { class: 'todo-main' });
@@ -1338,20 +1360,23 @@ const WidgetsManager = {
         Toast.show(`${done.length} ${done.length === 1 ? 'tarea archivada' : 'tareas archivadas'}`, () => { undo(); this.render(); });
     },
 
-    // Hechas al final, luego prioridad (alta primero) y fecha más cercana; estable en empates
+    // Ordena de verdad las tareas de la lista (hechas al final, luego prioridad y fecha)
     sortTasks(widget) {
         const undo = TodoUtil.snapshot(widget);
-        const key = (task) => [
-            task.d ? 1 : 0,
-            TodoUtil.PRI_ORDER[task.p] ?? 3,
-            task.due || '9999-99-99'
-        ];
         widget.tasks = widget.tasks
-            .map((task, i) => ({ task, i, k: key(task) }))
-            .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2].localeCompare(b.k[2]) || a.i - b.i)
+            .map((task, i) => ({ task, i }))
+            .sort((a, b) => TodoUtil.compare(a.task, b.task) || a.i - b.i)
             .map(x => x.task);
+        widget.auto = false;
         this.render();
         Toast.show('Lista ordenada', () => { undo(); this.render(); });
+    },
+
+    // Orden automático: lo importante siempre arriba, sin tocar el orden guardado
+    toggleAuto(widget) {
+        widget.auto = !widget.auto;
+        this.render();
+        Toast.show(widget.auto ? 'Importantes primero: activado' : 'Importantes primero: desactivado');
     },
 
     // Copia la lista como checklist de texto
