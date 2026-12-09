@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.2.2';
+const APP_VERSION = '3.2.3';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -968,7 +968,7 @@ const WidgetsManager = {
         const filter = this.filters.get(widget);
         if (filter && order.some(o => TodoUtil.group(o.task) === filter)) order = order.filter(o => TodoUtil.group(o.task) === filter);
         order.forEach(({ task, ti }) => list.appendChild(this.buildTaskItem(widget, task, ti)));
-        this.limitToThree(list);
+        this.limitVisible(list);
         if (!widget.tasks.length) {
             list.appendChild(DomUtils.createEl('li', { class: 'todo-empty', text: 'Sin tareas' }));
         }
@@ -1098,13 +1098,13 @@ const WidgetsManager = {
         return item;
     },
 
-    // La lista muestra como mucho 3 tareas; el resto, con scroll. Se reajusta si cambia el alto de una tarea
-    limitToThree(list) {
+    // La lista muestra como mucho 5 tareas; el resto, con scroll. Se reajusta si cambia el alto de una tarea
+    limitVisible(list) {
         const fit = () => {
             const items = list.querySelectorAll(':scope > .todo-item');
-            if (items.length <= 3 || !list.offsetParent) { list.style.maxHeight = ''; return; }
-            const gap = parseFloat(getComputedStyle(items[2]).marginBottom) || 0;
-            const top = items[3].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+            if (items.length <= 5 || !list.offsetParent) { list.style.maxHeight = ''; return; }
+            const gap = parseFloat(getComputedStyle(items[4]).marginBottom) || 0;
+            const top = items[5].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
             list.style.maxHeight = Math.max(80, Math.round(top - gap / 2)) + 'px';
         };
         if (window.ResizeObserver) {
