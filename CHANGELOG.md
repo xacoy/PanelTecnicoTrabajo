@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.1.1
+- El icono de nota pasa a la derecha de la tarea, junto al menú ⋯, y la nota queda cerrada hasta que se pulsa el icono (también tras guardarla).
+
 ## 3.1.0
 - Notas en las tareas: desde el menú ⋯ de cada tarea se añade, edita o quita una nota (Ctrl+Enter o salir del campo guarda, Esc cancela). Las tareas con nota muestran un icono de bloc de notas junto al título; un clic lo abre y lo cierra, y al pasar el ratón se ve un adelanto.
 - El lápiz y la X de cada tarea se sustituyen por el menú de tres puntos (editar, nota, eliminar), como en el resto del panel; lo mismo en el archivo de hechas (restaurar, borrar).

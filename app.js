@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.1.0';
+const APP_VERSION = '3.1.1';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -1067,7 +1067,6 @@ const WidgetsManager = {
         text.addEventListener('click', () => this.toggleTask(task));
         const head = DomUtils.createEl('div', { class: 'todo-head' });
         head.appendChild(text);
-        if (task.n) head.appendChild(this.buildNoteButton(main, task));
         main.appendChild(head);
         const chips = TodoUtil.chips(task, !!task.d, true);
         if (chips.length) {
@@ -1084,6 +1083,7 @@ const WidgetsManager = {
         if (task.n) menu.push({ icon: 'x', label: 'Quitar nota', run: () => this.removeNote(widget, task) });
         menu.push({ icon: 'trash', label: 'Eliminar', danger: true, run: () => this.deleteTask(widget, ti) });
         const actions = DomUtils.createEl('div', { class: 'todo-actions' });
+        if (task.n) actions.appendChild(this.buildNoteButton(main, task));
         actions.appendChild(ActionMenu.button(menu, 'Acciones de la tarea'));
 
         item.append(grip, checkbox, main, actions);
@@ -1144,7 +1144,7 @@ const WidgetsManager = {
             finished = true;
             if (save) {
                 const value = area.value.trim();
-                if (value) { task.n = value; this.openNotes.add(task); }
+                if (value) task.n = value;
                 else { delete task.n; this.openNotes.delete(task); }
             }
             this.render();
