@@ -6,6 +6,12 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.0.0
+- Rediseño completo "Aurora": fondo de aurora que se mueve, tarjetas de cristal, esquinas redondeadas, barra superior en píldora, pestañas con degradado y enlaces como teselas con icono. Usa los colores de cada tema, así que vale para los 19 temas. Aurora pasa a ser el tema por defecto (quien ya tenía un tema guardado lo conserva).
+- Cabecera de resumen del día: saludo según la hora, anillo de progreso de tareas, vencidas, para hoy y actuaciones del trimestre con su gráfica de los últimos 7 días. Solo muestra lo que se ve: si un apartado está oculto o minimizado, no aparece en la cabecera, y si no queda nada que mostrar, la cabecera se oculta.
+- Buscador global (Ctrl+K o botón de la barra): busca en tareas, actuaciones del año, enlaces y notas de los apartados visibles, y permite añadir una tarea con la sintaxis rápida o lanzar acciones (copia de seguridad, imprimir).
+- Menú ⋯ > "Efectos visuales": se pueden reducir la aurora, el cristal y las animaciones. También se respeta el ajuste de movimiento reducido del sistema.
+
 ## 2.13.0
 - La franja resumen de cada lista incluye también las tareas "sin fecha", y un clic las filtra como al resto de grupos.
 

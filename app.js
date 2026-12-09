@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.13.0';
+const APP_VERSION = '3.0.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -24,6 +24,8 @@ const Icons = {
         listcheck: ['m9 11 3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
         plus: ['M5 12h14', 'M12 5v14'],
         chev: ['m6 9 6 6 6-6'],
+        search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'm21 21-4.3-4.3'],
+        sparkles: ['m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z', 'M19 3v4', 'M21 5h-4', 'M5 17v4', 'M7 19H3'],
         calendar: ['M8 2v4', 'M16 2v4', 'M3 10h18', 'M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z'],
         chart: ['M3 3v18h18', 'M18 17V9', 'M13 17V5', 'M8 17v-3'],
         cog: ['M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z'],
@@ -507,7 +509,11 @@ const LinksManager = {
             linkEl.style.setProperty('--link-color', link.c);
         }
 
+        const initial = (link.n.match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase();
+        const icon = DomUtils.createEl('span', { class: 'link-ic', text: initial, attrs: { 'aria-hidden': 'true' } });
+
         linkEl.appendChild(dot);
+        linkEl.appendChild(icon);
         linkEl.appendChild(text);
 
         const controls = DomUtils.createEl('div', { class: 'controls-hover' });
@@ -863,6 +869,7 @@ const WidgetsManager = {
 
         FieldSizes.fitAll();
         Storage.saveWidgets(State.widgets);
+        Hero.update();
     },
 
     // Las notas usan el mismo estilo que el bloc de notas y las listas
@@ -1258,6 +1265,7 @@ const WidgetsManager = {
         box._onToggle = (collapsed) => {
             if (collapsed) this.collapsedTodos.add(widget);
             else this.collapsedTodos.delete(widget);
+            Hero.update();
         };
         NoteBox.bind(box, header);
         return box;
@@ -1633,20 +1641,25 @@ const TaskManager = {
         return (Number(b.id_key) || 0) - (Number(a.id_key) || 0);
     },
 
+    // Actuaciones del trimestre elegido y del año en curso
+    quarterRecords() {
+        const targetNums = State.quarterMonths[State.currentQuarter].nums;
+        const currentYear = new Date().getFullYear().toString();
+        return State.database.filter(item => {
+            const parts = item.date.split('-');
+            return parts[0] === currentYear && targetNums.includes(parseInt(parts[1]));
+        });
+    },
+
     renderAll() {
         const tbody = document.querySelector('#table-body-zone tbody');
         tbody.innerHTML = "";
 
-        const targetNums = State.quarterMonths[State.currentQuarter].nums;
-        const currentYear = new Date().getFullYear().toString();
-
-        const filtered = State.database.filter(item => {
-            const parts = item.date.split('-');
-            return parts[0] === currentYear && targetNums.includes(parseInt(parts[1]));
-        });
+        const filtered = this.quarterRecords();
 
         DomUtils.setText(DomUtils.getById('records-count'),
             `${filtered.length} ${filtered.length === 1 ? 'actuación' : 'actuaciones'}`);
+        Hero.update();
 
         if (filtered.length === 0) {
             const tr = DomUtils.createEl('tr');
@@ -2428,6 +2441,7 @@ const Layout = {
         const eff = wide ? this.visible : { links: false, gestor: false, widgets: false, [this.mobilePanel || 'gestor']: true };
         const shown = this.PANELS.filter(p => eff[p]);
         const flexPanel = this.visible.gestor ? 'gestor' : shown[0];
+        this.eff = eff;
 
         this.PANELS.forEach(p => {
             const el = this.els[p];
@@ -2453,6 +2467,8 @@ const Layout = {
             btn.classList.toggle('active', on);
             btn.setAttribute('aria-pressed', String(on));
         });
+
+        Hero.update();
     },
 
     startDrag(which, handle) {
@@ -2503,11 +2519,12 @@ const Layout = {
 
 const Theme = {
     KEY: 'gob_theme_v1',
-    DEFAULT: 'dark',
+    DEFAULT: 'aurora',
 
     // Cada familia tiene versión oscura y clara: [id, nombre, color de fondo, color de acento].
     // Grafito solo existe en oscuro.
     FAMILIES: [
+        { dark: ['aurora', 'Aurora', '#0b0d1e', '#8b5cf6'], light: null },
         { dark: ['dark', 'Noche', '#0f1419', '#3b82f6'], light: ['light', 'Claro', '#ffffff', '#2563eb'] },
         { dark: ['midnight', 'Medianoche', '#0c1230', '#6366f1'], light: ['midnight-light', 'Medianoche', '#ffffff', '#4f46e5'] },
         { dark: ['ocean', 'Océano', '#0a1e2e', '#0ea5e9'], light: ['ocean-light', 'Océano', '#ffffff', '#0e7490'] },
@@ -2611,6 +2628,7 @@ const Theme = {
 
         this.mode = this.modeOf(name);
         document.documentElement.setAttribute('data-theme', name);
+        document.documentElement.setAttribute('data-mode', this.mode);
         this.renderOptions();
 
         DomUtils.queryAll('[data-theme-option]').forEach(btn => {
@@ -2665,6 +2683,400 @@ const MoreMenu = {
 };
 
 // ============================================
+// RESUMEN DEL DÍA (cabecera con saludo y cifras)
+// Solo cuenta lo que se ve: un apartado oculto o minimizado no aparece aquí.
+// ============================================
+
+const Hero = {
+    introDone: false,
+
+    stats() {
+        const eff = Layout.eff || Layout.visible;
+        const out = { tasks: null, records: null };
+
+        // Tareas: panel Notas visible y listas sin minimizar
+        if (eff.widgets) {
+            const lists = State.widgets.filter(w => w.type === 'todo' && !WidgetsManager.collapsedTodos.has(w));
+            const s = { total: 0, done: 0, late: 0, today: 0 };
+            lists.forEach(w => w.tasks.forEach(task => {
+                s.total++;
+                if (task.d) { s.done++; return; }
+                if (!task.due) return;
+                const n = TodoUtil.diffDays(task.due);
+                if (n < 0) s.late++;
+                else if (n === 0) s.today++;
+            }));
+            if (s.total) out.tasks = s;
+        }
+
+        // Actuaciones: Gestor visible y sección Actuaciones sin minimizar
+        const content = DomUtils.getById('actuaciones-collapsible');
+        if (eff.gestor && content && !content.classList.contains('collapsed')) {
+            const week = [];
+            for (let i = 6; i >= 0; i--) {
+                const day = TodoUtil.addDays(-i);
+                week.push(State.database.filter(item => item.date === day).length);
+            }
+            out.records = { count: TaskManager.quarterRecords().length, quarter: State.currentQuarter, week };
+        }
+        return out;
+    },
+
+    greeting() {
+        const h = new Date().getHours();
+        let text = h < 13 ? 'Buenos días' : (h < 21 ? 'Buenas tardes' : 'Buenas noches');
+        const raw = localStorage.getItem(ReportConfig.KEYS.worker);
+        const first = raw ? raw.split(' - ')[0].trim().split(/\s+/)[0] : '';
+        if (first) text += ', ' + first;
+        return text;
+    },
+
+    update() {
+        const el = DomUtils.getById('hero');
+        if (!el) return;
+        const s = this.stats();
+        if (!s.tasks && !s.records) {
+            el.hidden = true;
+            el.replaceChildren();
+            return;
+        }
+        el.hidden = false;
+        el.classList.toggle('intro', !this.introDone);
+        this.introDone = true;
+
+        // Saludo (con anillo de progreso si hay tareas a la vista)
+        const greet = DomUtils.createEl('div', { class: 'hero-card hero-greet' });
+        if (s.tasks) {
+            const pct = Math.round(s.tasks.done * 100 / s.tasks.total);
+            const ring = DomUtils.createEl('div', {
+                class: 'hero-ring',
+                attrs: { role: 'img', 'aria-label': `${s.tasks.done} de ${s.tasks.total} tareas hechas` }
+            });
+            ring.style.setProperty('--v', pct);
+            ring.appendChild(DomUtils.createEl('span', { text: `${s.tasks.done}/${s.tasks.total}` }));
+            ring.appendChild(DomUtils.createEl('small', { text: 'HECHAS' }));
+            greet.appendChild(ring);
+        }
+        const text = DomUtils.createEl('div', { class: 'hero-text' });
+        text.appendChild(DomUtils.createEl('h1', { text: this.greeting() }));
+        const date = new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+        const p = DomUtils.createEl('p');
+        p.appendChild(document.createTextNode(date.charAt(0).toUpperCase() + date.slice(1)));
+        if (s.tasks) {
+            const pending = s.tasks.total - s.tasks.done;
+            p.appendChild(document.createTextNode(' · '));
+            if (pending) {
+                p.appendChild(DomUtils.createEl('b', { text: `${pending} ${pending === 1 ? 'tarea' : 'tareas'}` }));
+                p.appendChild(document.createTextNode(pending === 1 ? ' pendiente' : ' pendientes'));
+            } else {
+                p.appendChild(DomUtils.createEl('b', { text: '¡Todo al día!' }));
+            }
+        }
+        text.appendChild(p);
+        greet.appendChild(text);
+
+        // Cifras
+        const kpis = DomUtils.createEl('div', { class: 'hero-kpis' });
+        const kpi = (cls, label, value) => {
+            const card = DomUtils.createEl('div', { class: 'hero-card hero-kpi ' + cls });
+            card.appendChild(DomUtils.createEl('small', { text: label }));
+            card.appendChild(DomUtils.createEl('div', { class: 'hero-n', text: String(value) }));
+            return card;
+        };
+        if (s.tasks) {
+            kpis.appendChild(kpi('k-late' + (s.tasks.late ? ' on' : ''), 'Vencidas', s.tasks.late));
+            kpis.appendChild(kpi('k-today' + (s.tasks.today ? ' on' : ''), 'Para hoy', s.tasks.today));
+        }
+        if (s.records) {
+            const card = kpi('k-rec', `Actuaciones T${s.records.quarter}`, s.records.count);
+            const spark = DomUtils.createEl('div', { class: 'hero-spark', attrs: { 'aria-hidden': 'true', title: 'Actuaciones de los últimos 7 días' } });
+            const max = Math.max(1, ...s.records.week);
+            s.records.week.forEach((n, i) => {
+                const bar = DomUtils.createEl('i');
+                bar.style.height = Math.max(5, Math.round(n * 38 / max)) + 'px';
+                if (!n) bar.className = 'zero';
+                bar.style.animationDelay = (i * 0.06) + 's';
+                spark.appendChild(bar);
+            });
+            card.appendChild(spark);
+            kpis.appendChild(card);
+        }
+
+        el.replaceChildren(greet, kpis);
+    }
+};
+
+// ============================================
+// BUSCADOR GLOBAL (Ctrl+K)
+// Busca en los apartados visibles; al elegir un resultado minimizado, lo expande.
+// ============================================
+
+const Palette = {
+    ACTIONS: [
+        { label: 'Guardar copia de seguridad', icon: 'download', run: () => Backup.exportFull() },
+        { label: 'Imprimir resumen del trimestre', icon: 'printer', run: () => PrintManager.generate(false) },
+        { label: 'Imprimir informe completo', icon: 'file', run: () => PrintManager.generate(true) }
+    ],
+    rows: [],
+    sel: 0,
+
+    init() {
+        this.overlay = DomUtils.getById('paletteOverlay');
+        this.input = DomUtils.getById('palette-input');
+        this.list = DomUtils.getById('palette-results');
+        DomUtils.getById('btn-search').addEventListener('click', () => this.open());
+        this.overlay.addEventListener('mousedown', (e) => { if (e.target === this.overlay) this.close(); });
+        this.input.addEventListener('input', () => this.render());
+        this.input.addEventListener('keydown', (e) => this.onKey(e));
+        document.addEventListener('keydown', (e) => {
+            if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                if (this.overlay.hidden) this.open(); else this.close();
+            } else if (e.key === 'Escape' && !this.overlay.hidden) {
+                this.close();
+            }
+        });
+    },
+
+    open() {
+        ActionMenu.close();
+        this.prevFocus = document.activeElement;
+        this.overlay.hidden = false;
+        this.input.value = '';
+        this.render();
+        this.input.focus();
+    },
+
+    close() {
+        this.overlay.hidden = true;
+        if (this.prevFocus && this.prevFocus.focus) this.prevFocus.focus();
+    },
+
+    onKey(e) {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!this.rows.length) return;
+            this.sel = (this.sel + (e.key === 'ArrowDown' ? 1 : -1) + this.rows.length) % this.rows.length;
+            this.paintSelection();
+        } else if (e.key === 'Enter') {
+            e.preventDefault();
+            this.run(this.rows[this.sel]);
+        }
+    },
+
+    run(row) {
+        if (!row) return;
+        this.close();
+        row.run();
+    },
+
+    // Resalta la coincidencia dentro del texto
+    highlight(text, q) {
+        const frag = document.createDocumentFragment();
+        const i = q ? TodoUtil.norm(text).indexOf(q) : -1;
+        if (i < 0) {
+            frag.appendChild(document.createTextNode(text));
+            return frag;
+        }
+        frag.appendChild(document.createTextNode(text.slice(0, i)));
+        frag.appendChild(DomUtils.createEl('mark', { text: text.slice(i, i + q.length) }));
+        frag.appendChild(document.createTextNode(text.slice(i + q.length)));
+        return frag;
+    },
+
+    collect(query) {
+        const eff = Layout.eff || Layout.visible;
+        const q = TodoUtil.norm(query.trim());
+        const words = q.split(/\s+/).filter(Boolean);
+        const match = (text) => words.every(w => TodoUtil.norm(text).includes(w));
+        const groups = [];
+        const add = (label, rows) => { if (rows.length) groups.push({ label, rows: rows.slice(0, 6) }); };
+        const lists = eff.widgets ? State.widgets.filter(w => w.type === 'todo') : [];
+
+        if (words.length) {
+            // Tareas
+            const tasks = [];
+            lists.forEach(widget => widget.tasks.forEach(task => {
+                if (!match(task.t + ' ' + (task.g || ''))) return;
+                const hint = TodoUtil.chips(task, !!task.d).map(c => c.text).join(' · ') || widget.title;
+                tasks.push({ icon: 'listcheck', title: task.t, hint, done: !!task.d, run: () => this.goTask(widget, task) });
+            }));
+            tasks.sort((a, b) => a.done - b.done);
+            add('Tareas', tasks);
+
+            // Actuaciones del año en curso
+            if (eff.gestor) {
+                const year = String(new Date().getFullYear());
+                const labels = { incidencia: 'Incidencia', peticion: 'Petición', explotacion: 'Explotación' };
+                const records = State.database
+                    .filter(item => item.date.startsWith(year) && match(`${item.desc || ''} ${item.ticket || ''} ${labels[item.type] || ''}`))
+                    .sort((a, b) => b.date.localeCompare(a.date))
+                    .map(item => ({
+                        icon: 'clipboard',
+                        title: item.desc || ('#' + item.ticket),
+                        hint: `${Formatters.formatDateDM(item.date)} · ${labels[item.type] || item.type}${item.ticket ? ' · ' + item.ticket : ''}`,
+                        run: () => this.goRecord(item)
+                    }));
+                add('Actuaciones', records);
+            }
+
+            // Enlaces
+            if (eff.links) {
+                const links = [];
+                State.linkData.forEach(cat => cat.links.forEach(link => {
+                    if (!match(link.n + ' ' + cat.title)) return;
+                    links.push({
+                        icon: 'link', title: link.n, hint: cat.title,
+                        run: () => { if (Validators.isValidUrl(link.u)) window.open(link.u, '_blank', 'noopener,noreferrer'); }
+                    });
+                }));
+                add('Enlaces', links);
+            }
+
+            // Notas
+            if (eff.widgets) {
+                const notes = [];
+                const snippet = (text) => {
+                    const line = text.split(/\r?\n/).find(l => match(l)) || '';
+                    return line.length > 70 ? line.slice(0, 69) + '…' : line;
+                };
+                State.widgets.forEach(widget => {
+                    if (widget.type !== 'note' || !match(widget.title + ' ' + (widget.content || ''))) return;
+                    notes.push({ icon: 'note', title: widget.title, hint: snippet(widget.content || ''), run: () => this.goNote(widget) });
+                });
+                const quick = Storage.loadQuickNote();
+                if (match(quick)) notes.push({ icon: 'note', title: 'Bloc de notas', hint: snippet(quick), run: () => this.goQuickNote() });
+                add('Notas', notes);
+            }
+        }
+
+        // Acciones
+        const actions = [];
+        if (words.length && lists.length) {
+            actions.push({
+                icon: 'plus', title: `Nueva tarea: «${query.trim()}»`, hint: `en ${lists[0].title}`, action: true,
+                run: () => {
+                    if (WidgetsManager.addTasks(lists[0], [query])) {
+                        WidgetsManager.render();
+                        Toast.show('Tarea añadida');
+                    }
+                }
+            });
+        }
+        this.ACTIONS.filter(a => match(a.label)).forEach(a => actions.push({ icon: a.icon, title: a.label, hint: '', action: true, run: a.run }));
+        add('Acciones', actions);
+        return { groups, q };
+    },
+
+    render() {
+        const { groups, q } = this.collect(this.input.value);
+        this.rows = [];
+        this.list.replaceChildren();
+        if (!groups.length) {
+            this.list.appendChild(DomUtils.createEl('div', { class: 'palette-empty', text: `Sin resultados para «${this.input.value.trim()}»` }));
+            return;
+        }
+        groups.forEach(group => {
+            this.list.appendChild(DomUtils.createEl('div', { class: 'palette-group', text: group.label }));
+            group.rows.forEach(row => {
+                const idx = this.rows.length;
+                this.rows.push(row);
+                const el = DomUtils.createEl('div', { class: 'palette-row' + (row.done ? ' is-done' : ''), attrs: { role: 'option', id: 'pal-' + idx } });
+                el.appendChild(DomUtils.createEl('span', { class: 'pr-ic', html: Icons.svg(row.icon) }));
+                const title = DomUtils.createEl('span', { class: 'pr-title' });
+                title.appendChild(row.action ? document.createTextNode(row.title) : this.highlight(row.title, q));
+                el.appendChild(title);
+                if (row.hint) el.appendChild(DomUtils.createEl('small', { class: 'pr-hint', text: row.hint }));
+                el.addEventListener('mousemove', () => { if (this.sel !== idx) { this.sel = idx; this.paintSelection(); } });
+                el.addEventListener('click', () => this.run(row));
+                this.list.appendChild(el);
+            });
+        });
+        this.sel = 0;
+        this.paintSelection();
+    },
+
+    paintSelection() {
+        this.list.querySelectorAll('.palette-row').forEach((el, i) => {
+            const on = i === this.sel;
+            el.classList.toggle('sel', on);
+            el.setAttribute('aria-selected', String(on));
+            if (on) {
+                el.scrollIntoView({ block: 'nearest' });
+                this.input.setAttribute('aria-activedescendant', el.id);
+            }
+        });
+    },
+
+    // Destaca un elemento unos instantes y lo lleva a la vista
+    flash(el) {
+        if (!el) return;
+        el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        el.classList.add('flash');
+        setTimeout(() => el.classList.remove('flash'), 1800);
+    },
+
+    goTask(widget, task) {
+        WidgetsManager.collapsedTodos.delete(widget);
+        WidgetsManager.filters.delete(widget);
+        WidgetsManager.render();
+        const row = [...document.querySelectorAll('.todo-box .todo-item')]
+            .find(li => { const t = li.querySelector('.todo-text'); return t && t.textContent === task.t; });
+        this.flash(row);
+    },
+
+    goRecord(item) {
+        const month = parseInt(item.date.split('-')[1], 10);
+        const content = DomUtils.getById('actuaciones-collapsible');
+        if (content.classList.contains('collapsed')) DomUtils.getById('actuaciones-header').click();
+        TaskManager.changeQuarter(Math.floor((month - 1) / 3) + 1);
+        const row = [...document.querySelectorAll('tr.record-row')]
+            .find(tr => (item.desc && tr.textContent.includes(item.desc)) || (item.ticket && tr.textContent.includes(item.ticket)));
+        this.flash(row);
+    },
+
+    goNote(widget) {
+        widget.min = false;
+        WidgetsManager.render();
+        const box = [...document.querySelectorAll('.note-box')]
+            .find(b => { const t = b.querySelector('.note-title-text'); return t && t.textContent === widget.title; });
+        this.flash(box);
+    },
+
+    goQuickNote() {
+        const box = DomUtils.getById('quick-note-box');
+        if (box.classList.contains('collapsed')) DomUtils.getById('quick-note-header').click();
+        this.flash(box);
+        DomUtils.getById('quick-note-area').focus({ preventScroll: true });
+    }
+};
+
+// ============================================
+// EFECTOS VISUALES (aurora, cristal, animaciones)
+// ============================================
+
+const Fx = {
+    KEY: 'gob_fx_v1',
+
+    init() {
+        DomUtils.getById('btn-fx').addEventListener('click', () => {
+            const off = document.documentElement.getAttribute('data-fx') !== 'off';
+            if (off) document.documentElement.setAttribute('data-fx', 'off');
+            else document.documentElement.removeAttribute('data-fx');
+            try { localStorage.setItem(this.KEY, off ? 'off' : 'on'); } catch { /* sin almacenamiento */ }
+            this.render();
+        });
+        this.render();
+    },
+
+    render() {
+        const on = document.documentElement.getAttribute('data-fx') !== 'off';
+        DomUtils.getById('btn-fx').setAttribute('aria-pressed', String(on));
+        DomUtils.setText(DomUtils.getById('btn-fx-text'), 'Efectos visuales: ' + (on ? 'completos' : 'reducidos'));
+    }
+};
+
+// ============================================
 // INICIALIZACIÓN
 // ============================================
 
@@ -2704,6 +3116,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     run(() => Layout.init());
     run(() => Theme.init());
     run(() => FieldSizes.initQuickNote());
+    run(() => Palette.init());
+    run(() => Fx.init());
+    run(() => Icons.apply());
+    run(() => Hero.update());
 
     // Inicializar modal destructivo
     DangerModal.init();
@@ -2730,6 +3146,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         // Collapsibles
         Utils.toggleCollapsible('actuaciones-header', 'actuaciones-collapsible', 'actuaciones-toggle-icon', 'actuaciones');
+        DomUtils.getById('actuaciones-header').addEventListener('click', () => Hero.update());
         Utils.toggleCollapsible('tools-header', 'tools-collapsible', 'tools-toggle-icon', 'tools');
 
         // Modal overlay click

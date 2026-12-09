@@ -15,9 +15,15 @@ El repositorio solo contiene datos de ejemplo.
 - **Enlaces por defecto:** si sirves la carpeta por HTTP (por ejemplo `python -m http.server`), el panel lee `data/links.json` (ignorado por git) y, si no existe, `data/links.example.json`. Con `file://` el navegador bloquea esa lectura; usa entonces `Cargar`.
 - **Datos del informe impreso:** `⚙️ Herramientas > 👤 Datos del informe` (nombre, unidad y localidad).
 
+## Buscador y resumen del día
+
+- **Ctrl+K** (o el botón de la barra superior) abre el buscador: tareas, actuaciones del año, enlaces y notas de los apartados que tengas visibles. Con texto escrito, la primera acción es crear una tarea con él.
+- La cabecera con el saludo y las cifras solo cuenta lo que se ve: un apartado oculto o minimizado no aparece, y si no hay nada que mostrar, la cabecera desaparece.
+- Menú **⋯ > Efectos visuales** reduce la aurora, el cristal y las animaciones en equipos lentos.
+
 ## Temas y apartados
 
-Menú **⋯** > Tema de color: 18 temas a elegir. Los botones Enlaces / Gestor / Notas de la barra superior muestran u ocultan cada apartado. La versión aparece junto al título.
+Menú **⋯** > Tema de color: 19 temas a elegir (Aurora por defecto). Los botones Enlaces / Gestor / Notas de la barra superior muestran u ocultan cada apartado. La versión aparece junto al título.
 
 ## Listas de tareas
 

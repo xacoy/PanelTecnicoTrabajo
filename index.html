@@ -10,18 +10,29 @@
         // Aplica el tema guardado antes de pintar para evitar parpadeos
         try {
             var savedTheme = localStorage.getItem('gob_theme_v1');
-            if (savedTheme) document.documentElement.setAttribute('data-theme', savedTheme);
+            document.documentElement.setAttribute('data-theme', savedTheme || 'aurora');
+            document.documentElement.setAttribute('data-mode', /^(light|sky|mint|sakura|sand)$|-light$/.test(savedTheme || '') ? 'light' : 'dark');
+            if (localStorage.getItem('gob_fx_v1') === 'off') document.documentElement.setAttribute('data-fx', 'off');
         } catch (e) {}
     </script>
-    <link rel="stylesheet" href="styles.css?b=20261103o">
+    <link rel="stylesheet" href="styles.css?b=20261209a">
 </head>
 <body>
+    <!-- FONDO AURORA (decorativo) -->
+    <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
     <!-- BARRA SUPERIOR -->
     <header class="global-top-bar" role="banner">
         <div class="global-title">
-            <i class="ico" data-icon="cog"></i> Panel Técnico
-            <span class="badge-gov" id="app-version" title="Versión">v2.13.0</span>
+            <span class="logo-mark" aria-hidden="true"><i class="ico" data-icon="cog"></i></span> Panel Técnico
+            <span class="badge-gov" id="app-version" title="Versión">v3.0.0</span>
         </div>
+
+        <button type="button" class="top-search" id="btn-search" aria-label="Buscar o ejecutar (Ctrl+K)" aria-haspopup="dialog">
+            <i class="ico" data-icon="search"></i>
+            <span class="top-search-text">Buscar o ejecutar…</span>
+            <kbd>Ctrl K</kbd>
+        </button>
 
         <div class="top-bar-actions" role="toolbar" aria-label="Acciones globales">
             <div class="tb-group tb-views" role="group" aria-label="Apartados visibles">
@@ -44,6 +55,7 @@
                         <div id="themeGrid" role="radiogroup" aria-label="Tema de color"></div>
 
                         <div class="menu-label">Vista</div>
+                        <button type="button" class="menu-item" id="btn-fx" aria-pressed="true"><i class="ico" data-icon="sparkles"></i> <span id="btn-fx-text">Efectos visuales: completos</span></button>
                         <button type="button" class="menu-item" id="btn-reset-layout" data-menu-close><i class="ico" data-icon="sliders"></i> Restablecer tamaños de paneles y campos</button>
 
                         <div class="menu-label menu-label-danger">Zona de peligro</div>
@@ -54,6 +66,9 @@
             </div>
         </div>
     </header>
+
+    <!-- RESUMEN DEL DÍA (solo muestra lo que está visible y sin minimizar) -->
+    <section class="hero" id="hero" aria-label="Resumen del día" hidden></section>
 
     <!-- WORKSPACE SPLIT (3 COLUMNAS) -->
     <main class="workspace-split" id="workspaceContainer" role="main">
@@ -125,7 +140,7 @@
                 <button class="manager-header" id="actuaciones-header" aria-expanded="true" aria-controls="actuaciones-collapsible">
                     <div class="manager-header-left">
                         <span class="toggle-icon" id="actuaciones-toggle-icon">▼</span>
-                        <h2><i class="ico" data-icon="chart"></i> ACTUACIONES</h2>
+                        <h2><i class="ico" data-icon="chart"></i> Actuaciones</h2>
                         <span class="counter-badge" id="records-count">0</span>
                     </div>
                 </button>
@@ -153,7 +168,7 @@
                 <button class="manager-header" id="tools-header" aria-expanded="false" aria-controls="tools-collapsible">
                     <div class="manager-header-left">
                         <span class="toggle-icon" id="tools-toggle-icon">▶</span>
-                        <h2><i class="ico" data-icon="cog"></i> HERRAMIENTAS</h2>
+                        <h2><i class="ico" data-icon="cog"></i> Herramientas</h2>
                     </div>
                 </button>
                 <div id="tools-collapsible" class="collapsible-content collapsed">
@@ -202,6 +217,19 @@
             <div id="sidebar-container" style="display:flex; flex-direction:column; gap:10px;" role="region" aria-label="Widgets"></div>
         </aside>
     </main>
+
+    <!-- BUSCADOR GLOBAL (Ctrl+K) -->
+    <div class="palette-overlay" id="paletteOverlay" hidden>
+        <div class="palette" role="dialog" aria-modal="true" aria-label="Buscar o ejecutar">
+            <div class="palette-q">
+                <i class="ico" data-icon="search"></i>
+                <input type="text" id="palette-input" placeholder="Buscar tareas, actuaciones, enlaces y notas…" autocomplete="off" spellcheck="false" aria-label="Buscar" aria-controls="palette-results">
+                <kbd>Esc</kbd>
+            </div>
+            <div class="palette-results" id="palette-results" role="listbox" aria-label="Resultados"></div>
+            <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> moverse</span><span><kbd>Enter</kbd> abrir</span><span><kbd>Esc</kbd> cerrar</span></div>
+        </div>
+    </div>
 
     <!-- MODAL DE EDICIÓN -->
     <div class="edit-modal-overlay" id="editModalOverlay" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
