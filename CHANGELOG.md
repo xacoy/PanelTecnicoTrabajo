@@ -6,6 +6,10 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 2.12.0
+- Se elimina la caja "Hoy" (duplicaba tareas). En su lugar, cada lista muestra una franja con las tareas vencidas, para hoy y próximas; un clic filtra la lista a ese grupo.
+- "Importantes primero" pasa a ser el orden por defecto (se puede desactivar en el menú de la lista).
+
 ## 2.11.0
 - Listas de tareas con más jerarquía visual: las de prioridad alta destacan con tinte rojo, negrita y chip sólido; las vencidas laten con borde rojo; las hechas se aplanan; la barra de progreso se ve siempre.
 - Avisos en la cabecera de cada lista con las tareas altas pendientes (▲) y las vencidas (⏰).

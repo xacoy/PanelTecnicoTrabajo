@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.11.0';
+const APP_VERSION = '2.12.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -800,6 +800,13 @@ const TodoUtil = {
         return ka[0] - kb[0] || ka[1] - kb[1] || ka[2].localeCompare(kb[2]);
     },
 
+    // Grupo de urgencia de una tarea pendiente con fecha: late, today o soon
+    group(task) {
+        if (task.d || !task.due) return null;
+        const n = this.diffDays(task.due);
+        return n < 0 ? 'late' : n === 0 ? 'today' : 'soon';
+    },
+
     short(text) {
         return text.length > 28 ? text.slice(0, 27) + '…' : text;
     },
@@ -842,9 +849,7 @@ const WidgetsManager = {
         const container = DomUtils.getById('sidebar-container');
         container.innerHTML = '';
 
-        // Primero la vista "Hoy" (si hay tareas vencidas o de hoy), luego las listas y después las notas
-        const today = this.createTodayBox();
-        if (today) container.appendChild(today);
+        // Las listas van primero (debajo del bloc de notas) y después las notas
         const order = State.widgets.map((widget, idx) => idx)
             .sort((a, b) => (State.widgets[a].type === 'todo' ? 0 : 1) - (State.widgets[b].type === 'todo' ? 0 : 1));
         order.forEach(idx => {
@@ -958,16 +963,47 @@ const WidgetsManager = {
             Storage.saveWidgets(State.widgets);
         });
         this.bindDropZone(list, widget, () => widget.tasks.length);
-        const order = widget.tasks.map((task, ti) => ({ task, ti }));
-        if (widget.auto) order.sort((a, b) => TodoUtil.compare(a.task, b.task) || a.ti - b.ti);
+        let order = widget.tasks.map((task, ti) => ({ task, ti }));
+        if (widget.auto !== false) order.sort((a, b) => TodoUtil.compare(a.task, b.task) || a.ti - b.ti);
+        const filter = this.filters.get(widget);
+        if (filter && order.some(o => TodoUtil.group(o.task) === filter)) order = order.filter(o => TodoUtil.group(o.task) === filter);
         order.forEach(({ task, ti }) => list.appendChild(this.buildTaskItem(widget, task, ti)));
         if (!widget.tasks.length) {
             list.appendChild(DomUtils.createEl('li', { class: 'todo-empty', text: 'Sin tareas' }));
         }
 
-        const els = [input, preview, list];
+        const els = [input, preview];
+        const strip = this.buildStrip(widget);
+        if (strip) els.push(strip);
+        els.push(list);
         if ((widget.archive || []).length) els.push(this.buildArchive(widget));
         return els;
+    },
+
+    // Franja resumen: vencidas, hoy y próximas; un clic filtra la lista a ese grupo
+    filters: new WeakMap(),
+    buildStrip(widget) {
+        const counts = { late: 0, today: 0, soon: 0 };
+        widget.tasks.forEach(task => { const g = TodoUtil.group(task); if (g) counts[g]++; });
+        if (!counts.late && !counts.today && !counts.soon) return null;
+        const active = counts[this.filters.get(widget)] ? this.filters.get(widget) : null;
+        const strip = DomUtils.createEl('div', { class: 'todo-strip', attrs: { role: 'group', 'aria-label': 'Resumen por fecha' } });
+        [['late', 'vencidas', 'vencida'], ['today', 'para hoy', 'para hoy'], ['soon', 'próximas', 'próxima']].forEach(([key, plural, singular]) => {
+            if (!counts[key]) return;
+            const pill = DomUtils.createEl('button', {
+                class: `todo-pill pill-${key}` + (active === key ? ' on' : ''),
+                attrs: { type: 'button', 'aria-pressed': String(active === key), title: active === key ? 'Quitar filtro' : 'Ver solo ' + plural }
+            });
+            pill.appendChild(DomUtils.createEl('b', { text: String(counts[key]) }));
+            pill.appendChild(DomUtils.createEl('small', { text: counts[key] === 1 ? singular : plural }));
+            pill.addEventListener('click', () => {
+                if (active === key) this.filters.delete(widget);
+                else this.filters.set(widget, key);
+                this.render();
+            });
+            strip.appendChild(pill);
+        });
+        return strip;
     },
 
     // Una tarea: asa para arrastrar, franja de prioridad, casilla, texto, chips y acciones
@@ -1189,7 +1225,7 @@ const WidgetsManager = {
         const actions = DomUtils.createEl('div', { class: 'header-actions' });
         const menu = [
             { icon: 'pencil', label: 'Renombrar…', run: () => this.editTitle(idx) },
-            { icon: 'listcheck', label: widget.auto ? '✓ Importantes primero (automático)' : 'Importantes primero (automático)', run: () => this.toggleAuto(widget) },
+            { icon: 'listcheck', label: widget.auto !== false ? '✓ Importantes primero (automático)' : 'Importantes primero (automático)', run: () => this.toggleAuto(widget) },
             { icon: 'listcheck', label: 'Ordenar ahora y fijar el orden', run: () => this.sortTasks(widget) }
         ];
         if (done) menu.push({ icon: 'trash', label: `Limpiar hechas (${done})`, run: () => this.archiveDone(widget) });
@@ -1221,67 +1257,6 @@ const WidgetsManager = {
             if (collapsed) this.collapsedTodos.add(widget);
             else this.collapsedTodos.delete(widget);
         };
-        NoteBox.bind(box, header);
-        return box;
-    },
-
-    // Vista "Hoy": tareas pendientes vencidas o que vencen hoy, de todas las listas
-    hoyCollapsed: false,
-    createTodayBox() {
-        const items = [];
-        State.widgets.forEach(widget => {
-            if (widget.type !== 'todo') return;
-            widget.tasks.forEach(task => {
-                if (!task.d && task.due && TodoUtil.diffDays(task.due) <= 0) items.push({ widget, task });
-            });
-        });
-        if (!items.length) return null;
-        items.sort((a, b) => a.task.due.localeCompare(b.task.due) ||
-            (TodoUtil.PRI_ORDER[a.task.p] ?? 3) - (TodoUtil.PRI_ORDER[b.task.p] ?? 3));
-
-        const box = DomUtils.createEl('div', { class: 'quick-note-box todo-box today-box' });
-        const header = DomUtils.createEl('div', {
-            class: 'quick-note-header',
-            attrs: { role: 'button', tabindex: '0', 'aria-expanded': String(!this.hoyCollapsed), title: 'Minimizar / expandir' }
-        });
-        const title = DomUtils.createEl('span', { class: 'quick-note-title' });
-        title.appendChild(DomUtils.createEl('span', { class: 'note-chevron', html: Icons.svg('chev'), attrs: { 'aria-hidden': 'true' } }));
-        title.appendChild(DomUtils.createEl('span', { class: 'note-icon', html: Icons.svg('calendar') }));
-        const dateText = new Date().toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-        title.appendChild(DomUtils.createEl('span', { class: 'note-title-text', text: `HOY · ${dateText}` }));
-        title.appendChild(DomUtils.createEl('span', {
-            class: 'counter-badge',
-            text: String(items.length),
-            attrs: { title: 'Tareas vencidas o para hoy' }
-        }));
-        header.appendChild(title);
-
-        const body = DomUtils.createEl('div', { class: 'note-body' });
-        const section = (label, group) => {
-            if (!group.length) return;
-            body.appendChild(DomUtils.createEl('div', { class: 'todo-section', text: label }));
-            const list = DomUtils.createEl('ul', { class: 'todo-list today-list' });
-            group.forEach(({ widget, task }) => {
-                const item = DomUtils.createEl('li', { class: 'todo-item' + (task.p ? ' pri-' + task.p : '') + (TodoUtil.diffDays(task.due) < 0 ? ' overdue' : '') });
-                const checkbox = DomUtils.createEl('input', { attrs: { type: 'checkbox', 'aria-label': 'Marcar como hecha' } });
-                checkbox.addEventListener('change', () => this.toggleTask(task));
-                const main = DomUtils.createEl('div', { class: 'todo-main' });
-                main.appendChild(DomUtils.createEl('span', { class: 'todo-text', text: task.t }));
-                const meta = DomUtils.createEl('div', { class: 'todo-meta' });
-                TodoUtil.chips(task, false).forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));
-                meta.appendChild(DomUtils.createEl('span', { class: 'todo-src', text: widget.title }));
-                main.appendChild(meta);
-                item.append(checkbox, main);
-                list.appendChild(item);
-            });
-            body.appendChild(list);
-        };
-        section('Vencidas', items.filter(i => TodoUtil.diffDays(i.task.due) < 0));
-        section('Para hoy', items.filter(i => TodoUtil.diffDays(i.task.due) === 0));
-
-        box.append(header, body);
-        if (this.hoyCollapsed) box.classList.add('collapsed');
-        box._onToggle = (collapsed) => { this.hoyCollapsed = collapsed; };
         NoteBox.bind(box, header);
         return box;
     },
@@ -1374,7 +1349,7 @@ const WidgetsManager = {
 
     // Orden automático: lo importante siempre arriba, sin tocar el orden guardado
     toggleAuto(widget) {
-        widget.auto = !widget.auto;
+        widget.auto = widget.auto === false;
         this.render();
         Toast.show(widget.auto ? 'Importantes primero: activado' : 'Importantes primero: desactivado');
     },

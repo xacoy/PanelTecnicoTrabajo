@@ -3076,12 +3076,7 @@ table.records-table tr.record-row td:last-child {
     margin-top: 2px;
 }
 
-.today-box {
-    border-color: rgba(var(--primary-rgb), 0.6);
-}
 
-.today-list { resize: none; }
-.today-list .todo-item { cursor: default; }
 
 .todo-archive-head {
     display: flex;
@@ -3220,19 +3215,29 @@ table.records-table tr.record-row td:last-child {
 .todo-progress { height: 6px; background: rgba(255, 255, 255, 0.1); }
 .todo-progress i { box-shadow: 0 0 8px rgba(16, 185, 129, 0.5); }
 
-/* Vista Hoy con más presencia */
-.today-box {
-    border-color: var(--primary);
-    background: linear-gradient(135deg, rgba(var(--primary-rgb), 0.2), rgba(var(--primary-rgb), 0.04));
-    box-shadow: 0 0 0 1px rgba(var(--primary-rgb), 0.25), var(--shadow-sm);
+/* Franja resumen por fecha (filtro clicable) */
+.todo-strip { display: flex; gap: 6px; }
+.todo-pill {
+    flex: 1;
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 4px;
+    font-family: inherit;
+    border: 1px solid;
+    text-align: center;
+    line-height: 1.15;
+    transition: box-shadow 0.15s, transform 0.1s;
 }
-.today-box .note-icon { color: var(--primary-light); }
-.today-box .counter-badge { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
-.todo-section { color: var(--primary-light); font-weight: 700; }
+.todo-pill b { display: block; font-size: 0.9rem; }
+.todo-pill small { display: block; font-size: 0.62rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 0.04em; }
+.todo-pill:hover { transform: translateY(-1px); }
+.todo-pill.on { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45); }
+.todo-pill.pill-late { background: rgba(239, 68, 68, 0.2); border-color: var(--danger); color: #fca5a5; }
+.todo-pill.pill-today { background: rgba(245, 158, 11, 0.2); border-color: var(--warning); color: #fde68a; }
+.todo-pill.pill-soon { background: rgba(var(--primary-rgb), 0.15); border-color: var(--primary); color: var(--primary-light); }
 
 @media (prefers-reduced-motion: reduce) {
     .todo-box .todo-item.overdue { animation: none; }
 }
 
 .quick-note-box .counter-badge { white-space: nowrap; flex-shrink: 0; line-height: 1.4; padding: 1px 7px; }
-.today-box .todo-list { background: transparent; border-color: transparent; padding: 2px 0; }
