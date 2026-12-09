@@ -3868,3 +3868,42 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
 .todo-actions { flex: none; display: flex; align-items: center; gap: 4px; margin: -3px -4px 0 0; }
 .todo-actions .btn-action-icon { min-width: 26px; height: 26px; }
 .todo-item.is-done .todo-note-btn { opacity: 0.7; }
+
+/* ============================================
+   3.2.0 · Subtareas y envío al Gestor
+============================================ */
+.todo-actions .todo-sub-count {
+    flex: none; height: 22px; padding: 0 8px; border-radius: 99px; cursor: pointer;
+    font: 700 0.68rem/1 var(--font-mono, inherit); letter-spacing: 0.02em;
+    color: var(--text-muted); background: rgba(255,255,255,0.07); border: 1px solid var(--border-color);
+}
+.todo-actions .todo-sub-count:hover { color: var(--text-main); border-color: rgba(var(--primary-rgb), 0.6); }
+.todo-actions .todo-sub-count.all { color: var(--on-primary); background: var(--primary); border-color: var(--primary); }
+.todo-subbar { height: 4px; border-radius: 9px; background: rgba(255,255,255,0.1); overflow: hidden; margin: 8px 0 2px; }
+.todo-subbar i { display: block; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--primary), var(--primary-light)); transition: width .25s; }
+.todo-subs { margin: 8px 0 2px 4px; padding-left: 12px; border-left: 2px solid var(--border-color); display: grid; gap: 4px; }
+.todo-sub { display: flex; align-items: center; gap: 9px; font-size: 0.8rem; min-width: 0; }
+.todo-sub input[type="checkbox"] { flex: none; width: 15px; height: 15px; margin: 0; cursor: pointer; accent-color: var(--primary); }
+.todo-sub-text { flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: pointer; }
+.todo-sub.done .todo-sub-text { text-decoration: line-through; color: var(--text-muted); }
+.todo-sub .btn-action-icon { min-width: 22px; height: 22px; opacity: 0; }
+.todo-sub:hover .btn-action-icon, .todo-sub .btn-action-icon[aria-expanded="true"], .todo-sub .btn-action-icon:focus-visible { opacity: 1; }
+@media (hover: none) { .todo-sub .btn-action-icon { opacity: 1; } }
+.todo-sub-in { width: 100%; font-size: 0.8rem; }
+.gestor-ask {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 10002;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center;
+    max-width: calc(100vw - 32px); padding: 12px 16px;
+    background: var(--bg-card, #1a202c); color: var(--text-main);
+    border: 1px solid rgba(var(--primary-rgb), 0.55); border-radius: 14px;
+    box-shadow: 0 12px 34px rgba(0,0,0,0.5), 0 0 0 4px rgba(var(--primary-rgb), 0.12);
+    font-size: 0.85rem; animation: askIn .22s ease-out;
+}
+@keyframes askIn { from { opacity: 0; transform: translate(-50%, 10px); } }
+.gestor-ask-btns { display: flex; gap: 8px; }
+.gestor-ask button { cursor: pointer; font: inherit; font-weight: 700; padding: 6px 14px; border-radius: 9px; border: 1px solid var(--border-color); background: transparent; color: var(--text-main); }
+.gestor-ask .gestor-ask-yes { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+.gestor-ask button:focus-visible { outline: 2px solid var(--primary-light); outline-offset: 2px; }
+#main-form.flash { animation: formFlash 2.2s ease-out; }
+@keyframes formFlash { 0%, 55% { box-shadow: 0 0 0 3px rgba(var(--primary-rgb), 0.75), 0 0 28px rgba(var(--primary-rgb), 0.45); } 100% { box-shadow: none; } }
+@media (max-width: 1080px) { .gestor-ask { bottom: 84px; } .toast { bottom: 84px; } }

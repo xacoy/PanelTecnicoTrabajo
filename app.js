@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.1.1';
+const APP_VERSION = '3.2.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -958,7 +958,6 @@ const WidgetsManager = {
         });
         if (this.focusInput === widget) {
             this.focusInput = null;
-            setTimeout(() => input.focus(), 0);
         }
 
         const list = DomUtils.createEl('ul', { class: 'todo-list' });
@@ -1074,15 +1073,27 @@ const WidgetsManager = {
             chips.forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));
             main.appendChild(meta);
         }
+        const hasSubs = !!(task.s && task.s.length);
+        const subsOpen = hasSubs && !this.closedSubs.has(task);
+        if (hasSubs) {
+            const doneCount = task.s.filter(x => x.d).length;
+            const bar = DomUtils.createEl('div', { class: 'todo-subbar', attrs: { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(task.s.length), 'aria-valuenow': String(doneCount) } });
+            bar.appendChild(DomUtils.createEl('i'));
+            bar.firstChild.style.width = (doneCount * 100 / task.s.length) + '%';
+            main.appendChild(bar);
+        }
+        if (subsOpen || this.addingSub === task) main.appendChild(this.buildSubs(widget, task));
         if (task.n && this.openNotes.has(task)) main.appendChild(this.buildNoteBlock(main, task));
 
         const menu = [
             { icon: 'pencil', label: 'Editar tarea', run: () => this.startEditTask(item, main, task) },
+            { icon: 'plus', label: 'Añadir subtarea…', run: () => this.startAddSub(task) },
             { icon: 'note', label: task.n ? 'Editar nota…' : 'Añadir nota…', run: () => this.startEditNote(main, task) }
         ];
         if (task.n) menu.push({ icon: 'x', label: 'Quitar nota', run: () => this.removeNote(widget, task) });
         menu.push({ icon: 'trash', label: 'Eliminar', danger: true, run: () => this.deleteTask(widget, ti) });
         const actions = DomUtils.createEl('div', { class: 'todo-actions' });
+        if (hasSubs) actions.appendChild(this.buildSubCounter(task));
         if (task.n) actions.appendChild(this.buildNoteButton(main, task));
         actions.appendChild(ActionMenu.button(menu, 'Acciones de la tarea'));
 
@@ -1112,6 +1123,23 @@ const WidgetsManager = {
             const existing = main.querySelector('.todo-note');
             if (existing) existing.remove();
             if (show) main.appendChild(this.buildNoteBlock(main, task));
+        });
+        return btn;
+    },
+
+    // Contador «2/4»: pliega y despliega las subtareas
+    buildSubCounter(task) {
+        const doneCount = task.s.filter(x => x.d).length;
+        const open = !this.closedSubs.has(task);
+        const btn = DomUtils.createEl('button', {
+            class: 'todo-sub-count' + (doneCount === task.s.length ? ' all' : ''),
+            text: doneCount + '/' + task.s.length,
+            attrs: { type: 'button', title: open ? 'Plegar subtareas' : 'Ver subtareas', 'aria-expanded': String(open) }
+        });
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (open) this.closedSubs.add(task); else this.closedSubs.delete(task);
+            this.render();
         });
         return btn;
     },
@@ -1360,7 +1388,153 @@ const WidgetsManager = {
 
     toggleTask(task) {
         task.d = !task.d;
+        if (task.d && task.s) task.s.forEach(x => { x.d = true; });
         this.render();
+        if (task.d) this.askGestor(task);
+    },
+
+    // --- Subtareas ---
+    closedSubs: new WeakSet(),
+    addingSub: null,
+
+    toggleSub(task, si) {
+        const sub = task.s[si];
+        sub.d = !sub.d;
+        let completed = false;
+        if (sub.d && !task.d && task.s.every(x => x.d)) { task.d = true; completed = true; }
+        else if (!sub.d && task.d) task.d = false;
+        this.render();
+        if (completed) this.askGestor(task, true);
+    },
+
+    startAddSub(task) {
+        this.closedSubs.delete(task);
+        this.addingSub = task;
+        this.render();
+        this.focusSubInput();
+    },
+
+    focusSubInput() {
+        const input = document.querySelector('.todo-sub-in:not(.todo-edit)');
+        if (input) input.focus();
+    },
+
+    removeSub(widget, task, si) {
+        const undo = TodoUtil.snapshot(widget);
+        const [sub] = task.s.splice(si, 1);
+        if (!task.s.length) delete task.s;
+        this.render();
+        Toast.show(`Subtarea «${TodoUtil.short(sub.t)}» borrada`, () => { undo(); this.render(); });
+    },
+
+    buildSubs(widget, task) {
+        const box = DomUtils.createEl('div', { class: 'todo-subs' });
+        (task.s || []).forEach((sub, si) => {
+            const row = DomUtils.createEl('div', { class: 'todo-sub' + (sub.d ? ' done' : '') });
+            const cb = DomUtils.createEl('input', { attrs: { type: 'checkbox', 'aria-label': 'Marcar subtarea como hecha' } });
+            cb.checked = !!sub.d;
+            cb.addEventListener('change', () => this.toggleSub(task, si));
+            const label = DomUtils.createEl('span', { class: 'todo-sub-text', text: sub.t });
+            label.addEventListener('click', () => this.toggleSub(task, si));
+            const menu = [
+                { icon: 'pencil', label: 'Editar subtarea', run: () => this.startEditSub(row, task, si) },
+                { icon: 'trash', label: 'Eliminar', danger: true, run: () => this.removeSub(widget, task, si) }
+            ];
+            row.append(cb, label, ActionMenu.button(menu, 'Acciones de la subtarea'));
+            box.appendChild(row);
+        });
+        if (this.addingSub === task) {
+            const input = DomUtils.createEl('input', {
+                class: 'todo-in todo-sub-in',
+                attrs: { type: 'text', placeholder: 'Nueva subtarea… (Enter para otra, Esc para acabar)', 'aria-label': 'Nueva subtarea' }
+            });
+            let finished = false;
+            const commit = (keepOpen) => {
+                if (finished) return;
+                finished = true;
+                const value = input.value.trim();
+                if (value) { (task.s = task.s || []).push({ t: value, d: false }); if (task.d) task.d = false; }
+                this.addingSub = keepOpen && value ? task : null;
+                this.render();
+                if (this.addingSub) this.focusSubInput();
+            };
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); commit(true); }
+                else if (e.key === 'Escape') { e.preventDefault(); commit(false); }
+            });
+            input.addEventListener('blur', () => commit(false));
+            box.appendChild(input);
+        }
+        return box;
+    },
+
+    startEditSub(row, task, si) {
+        const sub = task.s[si];
+        const input = DomUtils.createEl('input', { class: 'todo-in todo-sub-in', attrs: { type: 'text', 'aria-label': 'Editar subtarea' } });
+        input.value = sub.t;
+        row.replaceChildren(input);
+        input.focus();
+        input.select();
+        let finished = false;
+        const finish = (save) => {
+            if (finished) return;
+            finished = true;
+            const value = input.value.trim();
+            if (save && value) sub.t = value;
+            this.render();
+        };
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') finish(true);
+            else if (e.key === 'Escape') finish(false);
+        });
+        input.addEventListener('blur', () => finish(true));
+    },
+
+    // --- Pasar una tarea hecha al Gestor ---
+    askGestor(task, auto) {
+        this.closeAsk();
+        const el = DomUtils.createEl('div', { class: 'gestor-ask', attrs: { role: 'alertdialog', 'aria-label': 'Mandar al Gestor' } });
+        el.appendChild(DomUtils.createEl('div', { class: 'gestor-ask-q' }));
+        el.firstChild.append(
+            DomUtils.createEl('strong', { text: auto ? 'Todas las subtareas hechas. ' : '¡Tarea hecha! ' }),
+            document.createTextNode('¿Mandar «' + TodoUtil.short(task.t) + '» al Gestor?')
+        );
+        const yes = DomUtils.createEl('button', { class: 'gestor-ask-yes', text: 'Sí, abrir Gestor', attrs: { type: 'button' } });
+        const no = DomUtils.createEl('button', { class: 'gestor-ask-no', text: 'No', attrs: { type: 'button' } });
+        const bar = DomUtils.createEl('div', { class: 'gestor-ask-btns' });
+        bar.append(yes, no);
+        el.appendChild(bar);
+        yes.addEventListener('click', () => { this.closeAsk(); this.sendToGestor(task); });
+        no.addEventListener('click', () => this.closeAsk());
+        el.addEventListener('keydown', (e) => { if (e.key === 'Escape') this.closeAsk(); });
+        document.body.appendChild(el);
+        this.askEl = el;
+        yes.focus();
+    },
+
+    closeAsk() {
+        if (this.askEl) this.askEl.remove();
+        this.askEl = null;
+    },
+
+    // Abre el Gestor con el formulario relleno para completarlo o corregirlo
+    sendToGestor(task) {
+        Layout.reveal('gestor');
+        TaskManager.setTodayDate();
+        const subs = (task.s || []).filter(x => x.d).map(x => x.t);
+        const desc = DomUtils.getById('ins-desc');
+        desc.value = task.t + (subs.length ? ' (' + subs.join('; ') + ')' : '');
+        const ticket = task.t.match(/\b(?:INC|REQ|RITM|CHG)?\d{5,}\b/i);
+        if (ticket) DomUtils.getById('ins-id').value = ticket[0].toUpperCase();
+        const form = DomUtils.getById('main-form');
+        form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        form.classList.remove('flash');
+        void form.offsetWidth;
+        form.classList.add('flash');
+        setTimeout(() => form.classList.remove('flash'), 2200);
+        desc.focus();
+        desc.select();
+        if (typeof FieldSizes !== 'undefined') FieldSizes.fitAll();
     },
 
     // Edita la tarea en el sitio (con su sintaxis rápida): Enter guarda, Esc cancela
@@ -1433,7 +1607,8 @@ const WidgetsManager = {
     copyList(widget) {
         const text = widget.title + '\n' + widget.tasks.map(task => {
             const note = task.n ? '\n' + task.n.split(/\r?\n/).map(line => '    > ' + line).join('\n') : '';
-            return `- [${task.d ? 'x' : ' '}] ${TodoUtil.serialize(task)}${note}`;
+            const subs = (task.s || []).map(x => `\n    - [${x.d ? 'x' : ' '}] ${x.t}`).join('');
+            return `- [${task.d ? 'x' : ' '}] ${TodoUtil.serialize(task)}${subs}${note}`;
         }).join('\n');
         const done = () => Toast.show('Lista copiada al portapapeles');
         if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => prompt('Copia la lista:', text));
@@ -2489,6 +2664,18 @@ const Layout = {
         this.apply();
     },
 
+    // Asegura que un panel se vea (en móvil lo muestra como panel activo)
+    reveal(panel) {
+        if (window.innerWidth <= 1080) {
+            this.mobilePanel = panel;
+        } else if (!this.visible[panel]) {
+            this.visible = { ...this.visible, [panel]: true };
+            localStorage.setItem(this.PANELS_KEY, JSON.stringify(this.visible));
+        }
+        this.apply();
+        FieldSizes.fitAll();
+    },
+
     toggle(panel) {
         if (window.innerWidth <= 1080) {
             this.mobilePanel = panel;
@@ -2967,11 +3154,13 @@ const Palette = {
             const tasks = [];
             lists.forEach(widget => widget.tasks.forEach(task => {
                 const inTitle = match(task.t + ' ' + (task.g || ''));
-                if (!inTitle && !(task.n && match(task.n))) return;
+                const subText = (task.s || []).map(x => x.t).join('\n');
+                const noteText = [task.n || '', subText].filter(Boolean).join('\n');
+                if (!inTitle && !(noteText && match(noteText))) return;
                 let hint = TodoUtil.chips(task, !!task.d).map(c => c.text).join(' · ') || widget.title;
                 if (!inTitle) {
-                    const line = task.n.split(/\r?\n/).find(l => match(l)) || '';
-                    hint = '📝 ' + (line.length > 60 ? line.slice(0, 59) + '…' : line);
+                    const line = noteText.split(/\r?\n/).find(l => match(l)) || '';
+                    hint = (task.n && match(task.n) ? '📝 ' : '↳ ') + (line.length > 60 ? line.slice(0, 59) + '…' : line);
                 }
                 tasks.push({ icon: 'listcheck', title: task.t, hint, done: !!task.d, run: () => this.goTask(widget, task) });
             }));

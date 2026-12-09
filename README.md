@@ -18,6 +18,7 @@ El repositorio solo contiene datos de ejemplo.
 ## Buscador y resumen del día
 
 - **Ctrl+K** (o el botón de la barra superior) abre el buscador: tareas, actuaciones del año, enlaces y notas de los apartados que tengas visibles. Con texto escrito, la primera acción es crear una tarea con él.
+- **Subtareas y envío al Gestor:** el menú ⋯ de cada tarea añade subtareas (contador y barra de progreso). Al marcar una tarea como hecha, el panel pregunta si la mandas al Gestor y, si dices que sí, abre el formulario ya rellenado.
 - La cabecera con el saludo y las cifras solo cuenta lo que se ve: un apartado oculto o minimizado no aparece, y si no hay nada que mostrar, la cabecera desaparece.
 - Menú **⋯ > Efectos visuales** reduce la aurora, el cristal y las animaciones en equipos lentos.
 
