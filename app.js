@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.0.0';
+const APP_VERSION = '3.0.1';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -509,11 +509,7 @@ const LinksManager = {
             linkEl.style.setProperty('--link-color', link.c);
         }
 
-        const initial = (link.n.match(/[\p{L}\p{N}]/u) || ['•'])[0].toUpperCase();
-        const icon = DomUtils.createEl('span', { class: 'link-ic', text: initial, attrs: { 'aria-hidden': 'true' } });
-
         linkEl.appendChild(dot);
-        linkEl.appendChild(icon);
         linkEl.appendChild(text);
 
         const controls = DomUtils.createEl('div', { class: 'controls-hover' });
@@ -2451,10 +2447,11 @@ const Layout = {
                 el.style.flex = '';
             } else if (p === flexPanel) {
                 el.style.width = '';
-                el.style.flex = '1';
+                el.style.flex = p === 'gestor' ? '1 1 420px' : '1';
             } else {
-                el.style.width = p === 'links' ? this.widths.wLinks : this.widths.wWidgets;
-                el.style.flex = 'none';
+                const w = p === 'links' ? this.widths.wLinks : this.widths.wWidgets;
+                el.style.width = w;
+                el.style.flex = '0 1 ' + w;
             }
         });
 

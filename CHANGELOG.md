@@ -6,6 +6,10 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.0.1
+- Interfaz: banner de resumen mucho más bajo (una sola fila); enlaces otra vez como filas con su color, sin iconos, con el estilo gráfico de la 3.0; el texto de botones y pestañas usa el color que define cada tema (se leía mal en Grafito y otros temas claros).
+- Corrección: las columnas se adaptan al ancho de la ventana (antes, un ancho guardado en píxeles podía dejar la columna de Notas cortada por la derecha) y el formulario del Gestor se reorganiza cuando su columna es estrecha.
+
 ## 3.0.0
 - Rediseño completo "Aurora": fondo de aurora que se mueve, tarjetas de cristal, esquinas redondeadas, barra superior en píldora, pestañas con degradado y enlaces como teselas con icono. Usa los colores de cada tema, así que vale para los 19 temas. Aurora pasa a ser el tema por defecto (quien ya tenía un tema guardado lo conserva).
 - Cabecera de resumen del día: saludo según la hora, anillo de progreso de tareas, vencidas, para hoy y actuaciones del trimestre con su gráfica de los últimos 7 días. Solo muestra lo que se ve: si un apartado está oculto o minimizado, no aparece en la cabecera, y si no queda nada que mostrar, la cabecera se oculta.
