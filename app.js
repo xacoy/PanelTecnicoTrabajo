@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '2.12.0';
+const APP_VERSION = '2.12.1';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -812,7 +812,7 @@ const TodoUtil = {
     },
 
     // Chips (prioridad, fecha, etiqueta) de una tarea; las hechas van sin colores de alerta
-    chips(task, done) {
+    chips(task, done, showEmpty) {
         const chips = [];
         if (task.p) chips.push({ cls: 'chip-pri-' + task.p, text: this.PRI_ICON[task.p] + ' ' + this.PRI_NAME[task.p], title: 'Prioridad ' + this.PRI_NAME[task.p] });
         if (task.due) {
@@ -826,6 +826,7 @@ const TodoUtil = {
             else text = this.fromIso(task.due).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
             chips.push({ cls: done ? 'chip-ok' : cls, text: '📅 ' + text, title: 'Fecha límite: ' + this.fromIso(task.due).toLocaleDateString('es-ES') });
         }
+        else if (showEmpty && !done) chips.push({ cls: 'chip-nodate', text: '📅 SIN FECHA', title: 'Sin fecha límite' });
         if (task.g) chips.push({ cls: 'chip-tag', text: '#' + task.g, title: 'Etiqueta' });
         return chips;
     },
@@ -1061,7 +1062,7 @@ const WidgetsManager = {
         });
         text.addEventListener('click', () => this.toggleTask(task));
         main.appendChild(text);
-        const chips = TodoUtil.chips(task, !!task.d);
+        const chips = TodoUtil.chips(task, !!task.d, true);
         if (chips.length) {
             const meta = DomUtils.createEl('div', { class: 'todo-meta' });
             chips.forEach(chip => meta.appendChild(TodoUtil.chipEl(chip)));

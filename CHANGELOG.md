@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 2.12.1
+- Interfaz: las tareas pendientes sin fecha muestran el chip "SIN FECHA".
+
 ## 2.12.0
 - Se elimina la caja "Hoy" (duplicaba tareas). En su lugar, cada lista muestra una franja con las tareas vencidas, para hoy y próximas; un clic filtra la lista a ese grupo.
 - "Importantes primero" pasa a ser el orden por defecto (se puede desactivar en el menú de la lista).
