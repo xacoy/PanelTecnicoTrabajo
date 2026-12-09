@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.2.1';
+const APP_VERSION = '3.2.2';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -968,6 +968,7 @@ const WidgetsManager = {
         const filter = this.filters.get(widget);
         if (filter && order.some(o => TodoUtil.group(o.task) === filter)) order = order.filter(o => TodoUtil.group(o.task) === filter);
         order.forEach(({ task, ti }) => list.appendChild(this.buildTaskItem(widget, task, ti)));
+        this.limitToThree(list);
         if (!widget.tasks.length) {
             list.appendChild(DomUtils.createEl('li', { class: 'todo-empty', text: 'Sin tareas' }));
         }
@@ -1095,6 +1096,23 @@ const WidgetsManager = {
 
         item.append(grip, checkbox, main, actions);
         return item;
+    },
+
+    // La lista muestra como mucho 3 tareas; el resto, con scroll. Se reajusta si cambia el alto de una tarea
+    limitToThree(list) {
+        const fit = () => {
+            const items = list.querySelectorAll(':scope > .todo-item');
+            if (items.length <= 3 || !list.offsetParent) { list.style.maxHeight = ''; return; }
+            const gap = parseFloat(getComputedStyle(items[2]).marginBottom) || 0;
+            const top = items[3].getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+            list.style.maxHeight = Math.max(80, Math.round(top - gap / 2)) + 'px';
+        };
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(fit);
+            ro.observe(list);
+            list.querySelectorAll(':scope > .todo-item').forEach(el => ro.observe(el));
+        }
+        requestAnimationFrame(fit);
     },
 
     // --- Notas de tarea ---

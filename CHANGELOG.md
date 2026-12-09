@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.2.2
+- La lista del To-Do muestra como máximo 3 tareas a la vez; a partir de la cuarta, el resto queda con scroll. La altura se ajusta sola si una tarea crece (subtareas, nota abierta).
+
 ## 3.2.1
 - El To-Do se amplía solo según crecen sus tareas y subtareas (ya no se queda en una altura fija con barra interna). Solo hay un tope para que la cabecera siga a la vista: pasado ese punto la lista tiene su propia barra de desplazamiento.
 

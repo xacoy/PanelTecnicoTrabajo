@@ -3915,6 +3915,5 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
 .todo-box .todo-list {
     resize: none;
     height: auto !important;
-    max-height: max(280px, calc(100vh - 230px));
     overflow-y: auto;
 }
