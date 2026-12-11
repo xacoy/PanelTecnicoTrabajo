@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.3.0';
+const APP_VERSION = '3.3.1';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)

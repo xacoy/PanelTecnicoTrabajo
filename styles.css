@@ -3923,11 +3923,9 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
 ============================================ */
 #links-container .category .link-card.link-star.link-card {
     --star: #fbbf24;
-    padding: 12px 14px;
-    font-size: 0.9rem;
-    font-weight: 800;
+    font-weight: 700;
     border-color: var(--star);
-    border-left: 4px solid var(--star);
+    border-left: 3px solid var(--star);
     background: linear-gradient(90deg, rgba(251, 191, 36, 0.26), color-mix(in srgb, var(--tile-c) 14%, transparent) 70%, transparent);
     box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.3), 0 6px 22px rgba(251, 191, 36, 0.16);
 }
@@ -3937,17 +3935,15 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
     box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.5), 0 8px 26px rgba(251, 191, 36, 0.28);
 }
 #links-container .category .link-card.link-star .dot {
-    width: 10px; height: 10px;
     background: var(--star); box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.7);
     animation: starPulse 1.8s ease-out infinite;
 }
 @keyframes starPulse { 70% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0); } 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } }
-.link-star-mark { margin-left: auto; padding-left: 8px; color: #fbbf24; font-size: 1rem; text-shadow: 0 0 10px rgba(251, 191, 36, 0.7); }
+.link-star-mark { margin-left: auto; padding-left: 8px; color: #fbbf24; font-size: 0.9rem; line-height: 1; margin-block: -3px; text-shadow: 0 0 10px rgba(251, 191, 36, 0.7); }
 .link-wrapper:hover .link-star-mark { opacity: 0; }
-/* En una categoría con destacados, el resto se compacta y se atenúa */
+/* En una categoría con destacados, el resto se atenúa (mismo tamaño) */
 .links-list.has-star .link-card:not(.link-star) { opacity: 0.66; }
 .links-list.has-star .link-card:not(.link-star):hover, .links-list.has-star .link-wrapper:focus-within .link-card { opacity: 1; }
-#links-container .category .links-list.has-star .link-card.link-card:not(.link-star) { padding: 7px 14px; font-size: 0.78rem; }
 @media (prefers-reduced-motion: reduce) { .link-card.link-star .dot { animation: none; } }
 :root[data-mode="light"] .link-star-mark { color: #b45309; text-shadow: none; }
 :root[data-mode="light"] #links-container .category .link-card.link-star.link-card { --star: #d97706; color: var(--text-main); }
