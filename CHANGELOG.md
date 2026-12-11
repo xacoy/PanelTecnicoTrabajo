@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.2.4
+- Las tareas con fecha de hoy muestran «vence hoy» (nunca «vencida»; esa etiqueta solo sale cuando la fecha ya pasó).
+
 ## 3.2.3
 - La lista del To-Do muestra como máximo 5 tareas (antes 3); el resto, con scroll.
 

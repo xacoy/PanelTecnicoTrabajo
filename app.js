@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.2.3';
+const APP_VERSION = '3.2.4';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -823,7 +823,7 @@ const TodoUtil = {
             let cls = 'chip-ok';
             let text;
             if (n < 0) { cls = 'chip-late'; text = `vencida · ${-n} d`; }
-            else if (n === 0) { cls = 'chip-soon'; text = 'hoy'; }
+            else if (n === 0) { cls = 'chip-soon'; text = 'vence hoy'; }
             else if (n === 1) { cls = 'chip-soon'; text = 'mañana'; }
             else if (n <= 6) text = `en ${n} d`;
             else text = this.fromIso(task.due).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
