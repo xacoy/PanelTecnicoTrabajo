@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.3.3';
+const APP_VERSION = '3.3.4';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -516,7 +516,7 @@ const LinksManager = {
         linkEl.appendChild(text);
         if (link.s) {
             linkEl.classList.add('link-star');
-            linkEl.appendChild(DomUtils.createEl('span', { class: 'link-star-mark', text: '★', attrs: { 'aria-label': 'Enlace destacado', title: 'Destacado' } }));
+            linkEl.title = 'Destacado';
         }
 
         const controls = DomUtils.createEl('div', { class: 'controls-hover' });

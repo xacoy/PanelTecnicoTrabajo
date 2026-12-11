@@ -3939,8 +3939,6 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
     0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tile-c) 45%, transparent); }
     70%, 100% { box-shadow: 0 0 0 5px transparent; }
 }
-.link-star-mark { margin-left: auto; padding-left: 8px; color: var(--star); opacity: 0.9; font-size: 0.85rem; line-height: 1; margin-block: -3px; }
-.link-wrapper:hover .link-star-mark { opacity: 0; }
 /* En una categoría con destacados, el resto se atenúa (mismo tamaño) */
 .links-list.has-star .link-card:not(.link-star) { opacity: 0.66; }
 .links-list.has-star .link-card:not(.link-star):hover, .links-list.has-star .link-wrapper:focus-within .link-card { opacity: 1; }
