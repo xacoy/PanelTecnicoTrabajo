@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.2.4';
+const APP_VERSION = '3.3.0';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -23,6 +23,7 @@ const Icons = {
         note: ['M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z', 'M15 3v6h6'],
         listcheck: ['m9 11 3 3L22 4', 'M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11'],
         plus: ['M5 12h14', 'M12 5v14'],
+        star: ['m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z'],
         chev: ['m6 9 6 6 6-6'],
         search: ['M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z', 'm21 21-4.3-4.3'],
         sparkles: ['m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z', 'M19 3v4', 'M21 5h-4', 'M5 17v4', 'M7 19H3'],
@@ -480,7 +481,11 @@ const LinksManager = {
 
         // Lista de enlaces
         const linksList = DomUtils.createEl('div', { class: 'links-list' });
-        category.links.forEach((link, linkIdx) => {
+        // Los destacados van primero (sin cambiar el orden guardado) y el resto se atenúa
+        const order = category.links.map((link, linkIdx) => ({ link, linkIdx }));
+        order.sort((a, b) => (b.link.s ? 1 : 0) - (a.link.s ? 1 : 0) || a.linkIdx - b.linkIdx);
+        if (order.some(o => o.link.s)) linksList.classList.add('has-star');
+        order.forEach(({ link, linkIdx }) => {
             linksList.appendChild(this.createLinkElement(link, catIdx, linkIdx));
         });
 
@@ -511,17 +516,28 @@ const LinksManager = {
 
         linkEl.appendChild(dot);
         linkEl.appendChild(text);
+        if (link.s) {
+            linkEl.classList.add('link-star');
+            linkEl.appendChild(DomUtils.createEl('span', { class: 'link-star-mark', text: '★', attrs: { 'aria-label': 'Enlace destacado', title: 'Destacado' } }));
+        }
 
         const controls = DomUtils.createEl('div', { class: 'controls-hover' });
 
         controls.appendChild(ActionMenu.button([
             { icon: 'pencil', label: 'Editar…', run: () => this.editLink(catIdx, linkIdx) },
+            { icon: 'star', label: link.s ? 'Quitar destacado' : 'Destacar', run: () => this.toggleStar(catIdx, linkIdx) },
             { icon: 'trash', label: 'Eliminar', danger: true, run: () => this.deleteLink(catIdx, linkIdx) }
         ], 'Acciones del enlace'));
 
         wrapper.appendChild(linkEl);
         wrapper.appendChild(controls);
         return wrapper;
+    },
+
+    toggleStar(catIdx, linkIdx) {
+        const link = State.linkData[catIdx].links[linkIdx];
+        if (link.s) delete link.s; else link.s = true;
+        this.render();
     },
 
     toggleMinimize(idx) {
@@ -642,6 +658,7 @@ const LinksManager = {
         if (color) link.c = color;
 
         const links = State.linkData[this.modal.catIdx].links;
+        if (this.modal.linkIdx !== null && links[this.modal.linkIdx].s) link.s = true;
         if (this.modal.linkIdx === null) links.push(link);
         else links[this.modal.linkIdx] = link;
 
