@@ -3922,23 +3922,24 @@ table.records-table tr.record-row td { background: rgba(var(--s1-rgb), 0.25); }
    3.3.0 · Enlaces destacados (brillo del propio color del enlace + estrella)
 ============================================ */
 #links-container .category .link-card.link-star.link-card {
-    --star: color-mix(in srgb, var(--tile-c) 55%, #fff);
-    font-weight: 700;
-    border-color: var(--tile-c);
-    background: linear-gradient(90deg, color-mix(in srgb, var(--tile-c) 38%, transparent), color-mix(in srgb, var(--tile-c) 10%, transparent) 75%, transparent);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--tile-c) 45%, transparent), 0 6px 22px color-mix(in srgb, var(--tile-c) 26%, transparent);
+    --star: color-mix(in srgb, var(--tile-c) 70%, #fff);
+    font-weight: 600;
+    border-color: color-mix(in srgb, var(--tile-c) 55%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tile-c) 24%, transparent), color-mix(in srgb, var(--tile-c) 7%, transparent) 75%, transparent);
+    box-shadow: 0 3px 12px color-mix(in srgb, var(--tile-c) 12%, transparent);
 }
 #links-container .category .link-card.link-star.link-card:hover {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--tile-c) 50%, transparent), color-mix(in srgb, var(--tile-c) 16%, transparent) 80%, transparent);
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tile-c) 34%, transparent), color-mix(in srgb, var(--tile-c) 12%, transparent) 80%, transparent);
+    border-color: var(--tile-c);
 }
 #links-container .category .link-card.link-star .dot {
     animation: starPulse 1.8s ease-out infinite;
 }
 @keyframes starPulse {
-    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tile-c) 75%, transparent); }
-    70%, 100% { box-shadow: 0 0 0 7px transparent; }
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--tile-c) 45%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 5px transparent; }
 }
-.link-star-mark { margin-left: auto; padding-left: 8px; color: var(--star); font-size: 0.9rem; line-height: 1; margin-block: -3px; }
+.link-star-mark { margin-left: auto; padding-left: 8px; color: var(--star); opacity: 0.9; font-size: 0.85rem; line-height: 1; margin-block: -3px; }
 .link-wrapper:hover .link-star-mark { opacity: 0; }
 /* En una categoría con destacados, el resto se atenúa (mismo tamaño) */
 .links-list.has-star .link-card:not(.link-star) { opacity: 0.66; }

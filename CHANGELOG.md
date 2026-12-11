@@ -6,6 +6,9 @@ Criterio de versiones:
 - **Cambio de interfaz** (sin funcionalidad nueva) → último número (2.9.1).
 - **Corrección de un error** → sufijo `-revN` sobre la versión corregida (2.9.3-rev1). `N` empieza en 1 y se reinicia cuando cambia la versión.
 
+## 3.3.3
+- Resalte de los enlaces destacados más suave: menos brillo y borde, letra semigruesa y estrella más discreta.
+
 ## 3.3.2
 - Los enlaces destacados ya no suben arriba: se quedan en su sitio. Y el resalte usa el color del propio enlace (brillo, borde y estrella), no el dorado.
 
