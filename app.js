@@ -3,7 +3,7 @@
 // Mejoras: Seguridad XSS, Accesibilidad, Rendimiento, Validación
 // ============================================
 
-const APP_VERSION = '3.3.1';
+const APP_VERSION = '3.3.2';
 
 // ============================================
 // ICONOS (línea, heredan el color del texto)
@@ -481,11 +481,9 @@ const LinksManager = {
 
         // Lista de enlaces
         const linksList = DomUtils.createEl('div', { class: 'links-list' });
-        // Los destacados van primero (sin cambiar el orden guardado) y el resto se atenúa
-        const order = category.links.map((link, linkIdx) => ({ link, linkIdx }));
-        order.sort((a, b) => (b.link.s ? 1 : 0) - (a.link.s ? 1 : 0) || a.linkIdx - b.linkIdx);
-        if (order.some(o => o.link.s)) linksList.classList.add('has-star');
-        order.forEach(({ link, linkIdx }) => {
+        // Los destacados se quedan en su sitio; si hay alguno, el resto se atenúa
+        if (category.links.some(link => link.s)) linksList.classList.add('has-star');
+        category.links.forEach((link, linkIdx) => {
             linksList.appendChild(this.createLinkElement(link, catIdx, linkIdx));
         });
 
